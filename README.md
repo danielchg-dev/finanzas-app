@@ -1,56 +1,60 @@
-# Welcome to your Expo app 👋
+# Finanzas App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación de finanzas personales para controlar gastos, ingresos, cuentas y presupuestos. Funciona en Android y en la web con un solo código.
 
-## Get started
+## Funciones
 
-1. Install dependencies
+**Versión 1 (en construcción)**
+- Inicio de sesión con Google o correo, y desbloqueo con huella
+- Varias cuentas (ahorros, Nequi, efectivo, tarjeta) con su saldo
+- Registro de gastos, ingresos y transferencias
+- Categorías personalizables
+- Presupuestos mensuales por categoría con alertas
+- Resumen del mes con gráficas
 
+**Próximas versiones**
+- Pagos recurrentes, metas de ahorro, tarjetas de crédito y deudas
+- Importar extractos bancarios
+- Presupuestos de viaje con varias monedas y gastos compartidos
+- Categorización automática, lectura de facturas y asistente con IA
+
+## Tecnologías
+
+- [Expo](https://expo.dev) (React Native + TypeScript) con Expo Router
+- [Supabase](https://supabase.com): base de datos PostgreSQL, autenticación y almacenamiento
+- [EAS Update](https://docs.expo.dev/eas-update/introduction/): actualizaciones sin recompilar la app
+
+## Cómo ejecutarla
+
+1. Instala las dependencias:
    ```bash
    npm install
    ```
-
-2. Start the app
-
+2. Copia `.env.example` como `.env.local` y completa la URL y la clave pública de tu proyecto Supabase.
+3. Inicia el servidor de desarrollo:
    ```bash
    npx expo start
    ```
+   Presiona `w` para abrirla en el navegador, o escanea el código QR con la app de desarrollo instalada en tu Android.
 
-In the output, you'll find options to open the app in a
+## Actualizaciones sin recompilar
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+La app usa EAS Update. Los cambios de código (pantallas, lógica, estilos) se publican sin generar un APK nuevo:
 
 ```bash
-npm run reset-project
+npm run update:preview      # publica en el canal de pruebas
+npm run update:production   # publica en el canal de producción
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Al cerrar y volver a abrir la app, descarga la actualización. Solo hace falta un build nuevo cuando se agregan librerías con código nativo; la política `fingerprint` detecta esos casos y evita enviar una actualización incompatible.
 
-### Other setup steps
+| Comando | Para qué sirve |
+|---|---|
+| `npm run build:dev` | APK de desarrollo (recarga en vivo mientras se programa) |
+| `npm run build:preview` | APK para usar la app en el celular y recibir actualizaciones |
+| `npm run typecheck` | Revisa los tipos de TypeScript |
+| `npm run lint` | Revisa el estilo del código |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Licencia
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+MIT
