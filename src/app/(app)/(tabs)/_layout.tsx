@@ -30,13 +30,18 @@ export default function TabsLayout() {
           paddingTop: 6,
           paddingBottom: 8 + insets.bottom,
         },
-        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+        // Con cinco pestañas, letra de 10 para que "Presupuestos" quepa en celulares de 360 px
+        tabBarLabelStyle: { fontSize: 10, lineHeight: 16, fontWeight: '600' },
         sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: tabIcon('home', 'home-outline') }} />
       <Tabs.Screen
         name="transactions"
         options={{ title: 'Movimientos', tabBarIcon: tabIcon('receipt', 'receipt-outline') }}
+      />
+      <Tabs.Screen
+        name="budgets"
+        options={{ title: 'Presupuestos', tabBarIcon: tabIcon('pie-chart', 'pie-chart-outline') }}
       />
       <Tabs.Screen
         name="accounts"

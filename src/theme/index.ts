@@ -18,6 +18,8 @@ export const colors = {
   dangerSoft: 'rgba(248, 113, 113, 0.12)',
   success: '#4ADE80',
   successSoft: 'rgba(74, 222, 128, 0.12)',
+  warning: '#FBBF24',
+  warningSoft: 'rgba(251, 191, 36, 0.12)',
   info: '#38BDF8',
   infoSoft: 'rgba(56, 189, 248, 0.12)',
 } as const;

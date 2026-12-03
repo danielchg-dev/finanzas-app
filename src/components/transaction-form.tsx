@@ -14,6 +14,8 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TextField } from '@/components/ui/text-field';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useCategories } from '@/hooks/use-categories';
+import { getCrossingMessage } from '@/lib/budgets';
+import { showMessage } from '@/lib/confirm';
 import { todayISO } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme';
@@ -131,6 +133,7 @@ export function TransactionForm({ transaction, initialType = 'expense' }: Transa
       return;
     }
     AsyncStorage.setItem(LAST_ACCOUNT_KEY, accountId);
+    if (!isEditing && type === 'expense' && categoryId) await warnIfBudgetCrossed(categoryId, amount, date);
     goBackToTransactions();
   }
 
@@ -235,4 +238,12 @@ export function TransactionForm({ transaction, initialType = 'expense' }: Transa
       />
     </>
   );
+}
+
+/** Si el gasto recién guardado hizo llegar su presupuesto al % de aviso o al tope, lo avisa. */
+async function warnIfBudgetCrossed(categoryId: string, amount: number, date: string) {
+  const { data } = await supabase.rpc('budget_status', { p_month: date });
+  const budget = data?.find((row) => row.category_id === categoryId);
+  const crossing = budget && getCrossingMessage(budget, amount);
+  if (crossing) await showMessage(crossing.title, crossing.message);
 }

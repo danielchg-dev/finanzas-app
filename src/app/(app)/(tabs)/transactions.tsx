@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,13 +6,14 @@ import { TransactionRow } from '@/components/transaction-row';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Fab, FAB_SPACE } from '@/components/ui/fab';
+import { MonthNav } from '@/components/ui/month-nav';
 import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { Screen, TAB_EDGES } from '@/components/ui/screen';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useCategories } from '@/hooks/use-categories';
 import { useTransactions } from '@/hooks/use-transactions';
-import { addMonths, formatDayLabel, formatMonthLabel, isSameMonth, startOfMonth } from '@/lib/dates';
+import { formatDayLabel, startOfMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
 import { colors, fontSize, radius, spacing } from '@/theme';
 import type { Transaction, TransactionType } from '@/types/finance';
@@ -55,7 +55,6 @@ export default function TransactionsScreen() {
     else days.push({ date: t.occurred_on, items: [t] });
   }
 
-  const isCurrentMonth = isSameMonth(month, new Date());
   const filterAccounts = accounts.filter(
     (account) => !account.is_archived || account.id === accountFilter
   );
@@ -67,28 +66,7 @@ export default function TransactionsScreen() {
         onRefresh={() => Promise.all([reload(), reloadAccounts(), reloadCategories()])}>
         <PageHeader title="Movimientos" />
 
-        <View style={styles.monthNav}>
-          <Pressable
-            onPress={() => setMonth((m) => addMonths(m, -1))}
-            accessibilityRole="button"
-            accessibilityLabel="Mes anterior"
-            hitSlop={8}
-            style={styles.monthButton}>
-            <Ionicons name="chevron-back" size={22} color={colors.text} />
-          </Pressable>
-          <Text style={styles.monthLabel} accessibilityRole="header">
-            {formatMonthLabel(month)}
-          </Text>
-          <Pressable
-            onPress={() => setMonth((m) => addMonths(m, 1))}
-            accessibilityRole="button"
-            accessibilityLabel="Mes siguiente"
-            hitSlop={8}
-            disabled={isCurrentMonth}
-            style={[styles.monthButton, isCurrentMonth && styles.disabled]}>
-            <Ionicons name="chevron-forward" size={22} color={colors.text} />
-          </Pressable>
-        </View>
+        <MonthNav month={month} onChange={setMonth} />
 
         <Card style={styles.totals}>
           <View style={styles.totalItem}>
@@ -206,27 +184,6 @@ function FilterRow<T extends string>({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-  },
-  monthNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  monthButton: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: {
-    opacity: 0.3,
-  },
-  monthLabel: {
-    color: colors.text,
-    fontSize: fontSize.subtitle,
-    fontWeight: '700',
   },
   totals: {
     flexDirection: 'row',

@@ -5,13 +5,14 @@ import { colors, fontSize, radius, spacing } from '@/theme';
 
 type NoticeProps = {
   message: string;
-  tone?: 'error' | 'success' | 'info';
+  tone?: 'error' | 'success' | 'info' | 'warning';
 };
 
 const toneStyles = {
   error: { color: colors.danger, background: colors.dangerSoft, icon: 'alert-circle' },
   success: { color: colors.success, background: colors.successSoft, icon: 'checkmark-circle' },
   info: { color: colors.info, background: colors.infoSoft, icon: 'information-circle' },
+  warning: { color: colors.warning, background: colors.warningSoft, icon: 'warning' },
 } as const;
 
 /** Mensaje destacado para errores o confirmaciones dentro de un formulario. */

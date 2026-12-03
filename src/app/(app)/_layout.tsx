@@ -23,6 +23,8 @@ export default function AppLayout() {
         <Stack.Screen name="categories/index" options={{ headerShown: true, title: 'Categorías' }} />
         <Stack.Screen name="categories/new" options={{ headerShown: true, title: 'Nueva categoría' }} />
         <Stack.Screen name="categories/[id]" options={{ headerShown: true, title: 'Editar categoría' }} />
+        <Stack.Screen name="budgets/new" options={{ headerShown: true, title: 'Nuevo presupuesto' }} />
+        <Stack.Screen name="budgets/[id]" options={{ headerShown: true, title: 'Editar presupuesto' }} />
         <Stack.Screen name="update-password" />
       </Stack>
     </BiometricLockProvider>

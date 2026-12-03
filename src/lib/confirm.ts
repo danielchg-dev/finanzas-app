@@ -24,3 +24,19 @@ export function confirmAction({ title, message, confirmText, destructive = false
     );
   });
 }
+
+/** Muestra un aviso con un solo botón y espera a que la persona lo cierre. */
+export function showMessage(title: string, message: string) {
+  if (Platform.OS === 'web') {
+    window.alert(`${title}
+
+${message}`);
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => {
+    Alert.alert(title, message, [{ text: 'Entendido', onPress: () => resolve() }], {
+      cancelable: true,
+      onDismiss: () => resolve(),
+    });
+  });
+}
