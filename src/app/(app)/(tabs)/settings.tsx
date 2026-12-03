@@ -1,8 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { IconBadge } from '@/components/ui/icon-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { Screen, TAB_EDGES } from '@/components/ui/screen';
 import { confirmAction } from '@/lib/confirm';
@@ -43,6 +46,20 @@ export default function SettingsScreen() {
         <Text style={styles.text}>{session?.user.email}</Text>
       </Card>
 
+      <Card flush>
+        <Pressable
+          onPress={() => router.push('/categories')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+          <IconBadge icon="pricetags" color={colors.primary} size={36} />
+          <View style={styles.rowText}>
+            <Text style={styles.title}>Categorías</Text>
+            <Text style={styles.text}>Crea, edita o archiva tus categorías.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+        </Pressable>
+      </Card>
+
       {isAvailable && (
         <Card style={styles.row}>
           <View style={styles.rowText}>
@@ -65,6 +82,15 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+  },
+  pressed: {
+    backgroundColor: colors.surfaceRaised,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

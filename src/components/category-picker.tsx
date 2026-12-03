@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { toIconName } from '@/components/ui/icon';
@@ -10,10 +11,12 @@ type CategoryPickerProps = {
   value: string | null;
   onChange: (id: string) => void;
   error?: string | null;
+  /** Muestra una ficha "Nueva" para crear una categoría sin salir del formulario. */
+  onCreate?: () => void;
 };
 
 /** Categorías como fichas con su ícono y color; se acomodan a nombres largos. */
-export function CategoryPicker({ categories, value, onChange, error }: CategoryPickerProps) {
+export function CategoryPicker({ categories, value, onChange, error, onCreate }: CategoryPickerProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>Categoría</Text>
@@ -39,6 +42,16 @@ export function CategoryPicker({ categories, value, onChange, error }: CategoryP
             </Pressable>
           );
         })}
+        {onCreate && (
+          <Pressable
+            onPress={onCreate}
+            accessibilityRole="button"
+            accessibilityLabel="Nueva categoría"
+            style={({ pressed }) => [styles.item, styles.create, pressed && styles.pressed]}>
+            <Ionicons name="add" size={20} color={colors.primary} />
+            <Text style={[styles.name, styles.createText]}>Nueva</Text>
+          </Pressable>
+        )}
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
     </View>
@@ -80,6 +93,13 @@ const styles = StyleSheet.create({
     fontSize: fontSize.caption + 1,
     fontWeight: '600',
     flexShrink: 1,
+  },
+  create: {
+    borderStyle: 'dashed',
+    paddingLeft: spacing.sm + 2,
+  },
+  createText: {
+    color: colors.primary,
   },
   nameSelected: {
     color: colors.text,

@@ -202,6 +202,7 @@ export function TransactionForm({ transaction, initialType = 'expense' }: Transa
               clearError('category');
             }}
             error={errors.category}
+            onCreate={() => router.push({ pathname: '/categories/new', params: { kind: type } })}
           />
           <ChipGroup
             label={type === 'expense' ? 'Pagado con' : 'Recibido en'}

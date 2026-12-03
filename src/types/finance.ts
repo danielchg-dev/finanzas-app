@@ -42,3 +42,8 @@ export const ACCOUNT_TYPE_ICONS = {
 
 /** Cuenta con su saldo actual (saldo inicial + movimientos). */
 export type AccountWithBalance = Account & { balance: number };
+
+export const CATEGORY_KIND_LABELS: Record<CategoryKind, string> = {
+  expense: 'Gasto',
+  income: 'Ingreso',
+};
