@@ -19,7 +19,9 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
     ...(Platform.OS !== 'web' ? { storage: AsyncStorage } : {}),
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: Platform.OS === 'web',
+    // Los enlaces de los correos se procesan a mano en src/app/auth/callback.tsx,
+    // igual en web y en el celular.
+    detectSessionInUrl: false,
   },
 });
 

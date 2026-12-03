@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "finanzas-app",
+    "name": "Finanzas",
     "slug": "finanzas-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "finanzasapp",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -29,9 +29,15 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0B0F14",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permite usar Face ID para desbloquear tus finanzas."
         }
       ]
     ],
@@ -55,6 +61,7 @@
     "owner": "danielfchg",
     "updates": {
       "url": "https://u.expo.dev/f56a9b3f-8d70-46e5-a68e-8aebc8617cd6"
-    }
+    },
+    "backgroundColor": "#0B0F14"
   }
 }
