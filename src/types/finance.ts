@@ -1,0 +1,32 @@
+import type { Database, Tables } from './database';
+
+// Valores permitidos por la base de datos (ver las restricciones CHECK de la migración)
+export type AccountType = 'cash' | 'bank' | 'digital_wallet' | 'credit_card' | 'savings';
+export type CategoryKind = 'expense' | 'income';
+export type TransactionType = 'expense' | 'income' | 'transfer';
+
+export type Account = Omit<Tables<'accounts'>, 'type'> & { type: AccountType };
+export type Category = Omit<Tables<'categories'>, 'kind'> & { kind: CategoryKind };
+export type Transaction = Omit<Tables<'transactions'>, 'type'> & { type: TransactionType };
+export type Budget = Tables<'budgets'>;
+export type Profile = Tables<'profiles'>;
+
+export type BudgetStatus = Database['public']['Functions']['budget_status']['Returns'][number];
+export type MonthlySummaryRow = Omit<
+  Database['public']['Functions']['monthly_summary']['Returns'][number],
+  'kind'
+> & { kind: CategoryKind };
+
+export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+  cash: 'Efectivo',
+  bank: 'Cuenta bancaria',
+  digital_wallet: 'Billetera digital',
+  credit_card: 'Tarjeta de crédito',
+  savings: 'Ahorros',
+};
+
+export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
+  expense: 'Gasto',
+  income: 'Ingreso',
+  transfer: 'Transferencia',
+};
