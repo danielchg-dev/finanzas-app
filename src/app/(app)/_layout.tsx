@@ -10,8 +10,16 @@ export default function AppLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
-        }}
-      />
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.text,
+          headerShadowVisible: false,
+          headerTitleStyle: { fontWeight: '600' },
+        }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="accounts/new" options={{ headerShown: true, title: 'Nueva cuenta' }} />
+        <Stack.Screen name="accounts/[id]" options={{ headerShown: true, title: 'Editar cuenta' }} />
+        <Stack.Screen name="update-password" />
+      </Stack>
     </BiometricLockProvider>
   );
 }

@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { Screen, TAB_EDGES } from '@/components/ui/screen';
+import { confirmAction } from '@/lib/confirm';
+import { supabase } from '@/lib/supabase';
+import { useBiometricLock } from '@/providers/biometric-lock';
+import { useSession } from '@/providers/session-provider';
+import { colors, fontSize, spacing } from '@/theme';
+
+export default function SettingsScreen() {
+  const { session } = useSession();
+  const { isAvailable, isEnabled, setEnabled } = useBiometricLock();
+  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase
+      .from('profiles')
+      .select('full_name')
+      .maybeSingle()
+      .then(({ data }) => setName(data?.full_name ?? null));
+  }, []);
+
+  async function handleSignOut() {
+    const confirmed = await confirmAction({
+      title: 'Cerrar sesión',
+      message: '¿Seguro que quieres salir de tu cuenta?',
+      confirmText: 'Cerrar sesión',
+      destructive: true,
+    });
+    if (confirmed) await supabase.auth.signOut();
+  }
+
+  return (
+    <Screen edges={TAB_EDGES}>
+      <PageHeader title="Ajustes" />
+
+      <Card>
+        <Text style={styles.title}>{name || 'Tu perfil'}</Text>
+        <Text style={styles.text}>{session?.user.email}</Text>
+      </Card>
+
+      {isAvailable && (
+        <Card style={styles.row}>
+          <View style={styles.rowText}>
+            <Text style={styles.title}>Desbloqueo con huella</Text>
+            <Text style={styles.text}>Pide tu huella al abrir la app.</Text>
+          </View>
+          <Switch
+            value={isEnabled}
+            onValueChange={setEnabled}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor={colors.text}
+            accessibilityLabel="Desbloqueo con huella"
+          />
+        </Card>
+      )}
+
+      <Button title="Cerrar sesión" variant="danger" onPress={handleSignOut} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  rowText: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  title: {
+    color: colors.text,
+    fontSize: fontSize.body,
+    fontWeight: '600',
+  },
+  text: {
+    color: colors.textMuted,
+    fontSize: fontSize.caption + 1,
+    lineHeight: 20,
+  },
+});

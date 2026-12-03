@@ -30,3 +30,15 @@ export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   income: 'Ingreso',
   transfer: 'Transferencia',
 };
+
+/** Ícono (Ionicons) de cada tipo de cuenta. */
+export const ACCOUNT_TYPE_ICONS = {
+  cash: 'cash',
+  bank: 'business',
+  digital_wallet: 'phone-portrait',
+  credit_card: 'card',
+  savings: 'wallet',
+} as const satisfies Record<AccountType, string>;
+
+/** Cuenta con su saldo actual (saldo inicial + movimientos). */
+export type AccountWithBalance = Account & { balance: number };

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, fontSize, radius, spacing } from '@/theme';
 
@@ -9,9 +9,21 @@ type TextFieldProps = TextInputProps & {
   error?: string | null;
   /** Muestra un botón para ver u ocultar la contraseña. */
   isPassword?: boolean;
+  /** Texto fijo antes del valor, por ejemplo "$". */
+  prefix?: string;
+  /** Explicación corta debajo del campo. */
+  hint?: string;
 };
 
-export function TextField({ label, error, isPassword = false, style, ...inputProps }: TextFieldProps) {
+export function TextField({
+  label,
+  error,
+  isPassword = false,
+  prefix,
+  hint,
+  style,
+  ...inputProps
+}: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
 
@@ -24,6 +36,7 @@ export function TextField({ label, error, isPassword = false, style, ...inputPro
           focused && styles.inputFocused,
           !!error && styles.inputError,
         ]}>
+        {!!prefix && <Text style={styles.prefix}>{prefix}</Text>}
         <TextInput
           placeholderTextColor={colors.textSubtle}
           selectionColor={colors.primary}
@@ -51,7 +64,11 @@ export function TextField({ label, error, isPassword = false, style, ...inputPro
           </Pressable>
         )}
       </View>
-      {!!error && <Text style={styles.error}>{error}</Text>}
+      {error ? (
+        <Text style={styles.error}>{error}</Text>
+      ) : (
+        !!hint && <Text style={styles.hint}>{hint}</Text>
+      )}
     </View>
   );
 }
@@ -84,12 +101,25 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
     color: colors.text,
     fontSize: fontSize.body,
     paddingVertical: spacing.sm,
+    // En la web el borde verde del contenedor ya indica el foco
+    ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}),
+  },
+  prefix: {
+    color: colors.textMuted,
+    fontSize: fontSize.body,
+    fontWeight: '600',
   },
   error: {
     color: colors.danger,
     fontSize: fontSize.caption,
+  },
+  hint: {
+    color: colors.textSubtle,
+    fontSize: fontSize.caption,
+    lineHeight: 18,
   },
 });

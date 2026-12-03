@@ -49,3 +49,15 @@ export const fontSize = {
 
 // Ancho máximo del contenido en pantallas grandes (web, tablets)
 export const maxContentWidth = 480;
+
+/** Colores que el usuario puede elegir para cuentas y categorías. */
+export const accentColors = [
+  '#22C55E',
+  '#38BDF8',
+  '#A78BFA',
+  '#F472B6',
+  '#FB923C',
+  '#FACC15',
+  '#2DD4BF',
+  '#F87171',
+] as const;
