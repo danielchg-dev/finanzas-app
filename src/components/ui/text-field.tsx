@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     paddingVertical: spacing.sm,
     // En la web el borde verde del contenedor ya indica el foco
-    ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}),
+    ...(Platform.OS === 'web' ? { outlineStyle: 'solid' as const, outlineWidth: 0 } : {}),
   },
   prefix: {
     color: colors.textMuted,

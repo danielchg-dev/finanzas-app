@@ -13,12 +13,21 @@ type ChipOption<T extends string> = {
 type ChipGroupProps<T extends string> = {
   label: string;
   options: readonly ChipOption<T>[];
-  value: T;
+  value: T | null;
   onChange: (value: T) => void;
+  error?: string | null;
+  hint?: string;
 };
 
 /** Selección de una opción entre varias, mostradas como fichas. */
-export function ChipGroup<T extends string>({ label, options, value, onChange }: ChipGroupProps<T>) {
+export function ChipGroup<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  error,
+  hint,
+}: ChipGroupProps<T>) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
@@ -30,6 +39,7 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
               key={option.value}
               onPress={() => onChange(option.value)}
               accessibilityRole="radio"
+              accessibilityLabel={option.label}
               accessibilityState={{ checked: selected }}
               style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}>
               {option.icon && (
@@ -40,6 +50,7 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
           );
         })}
       </View>
+      {error ? <Text style={styles.error}>{error}</Text> : !!hint && <Text style={styles.hint}>{hint}</Text>}
     </View>
   );
 }
@@ -83,5 +94,14 @@ const styles = StyleSheet.create({
   },
   chipTextSelected: {
     color: colors.text,
+  },
+  error: {
+    color: colors.danger,
+    fontSize: fontSize.caption,
+  },
+  hint: {
+    color: colors.textSubtle,
+    fontSize: fontSize.caption,
+    lineHeight: 18,
   },
 });

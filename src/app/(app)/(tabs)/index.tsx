@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,7 +10,7 @@ import { Screen, TAB_EDGES } from '@/components/ui/screen';
 import { useAccounts } from '@/hooks/use-accounts';
 import { formatMoney } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
-import { colors, fontSize } from '@/theme';
+import { colors, fontSize, spacing } from '@/theme';
 
 // Inicio provisional: el resumen del mes con gráficas llega en el paso 9.
 export default function HomeScreen() {
@@ -43,7 +43,22 @@ export default function HomeScreen() {
         </Text>
       </Card>
 
-      <Button title="Ver mis cuentas" variant="secondary" onPress={() => router.push('/accounts')} />
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button
+            title="Gasto"
+            variant="danger"
+            onPress={() => router.push({ pathname: '/transactions/new', params: { type: 'expense' } })}
+          />
+        </View>
+        <View style={styles.action}>
+          <Button
+            title="Ingreso"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/transactions/new', params: { type: 'income' } })}
+          />
+        </View>
+      </View>
 
       <Notice tone="info" message="Pronto verás aquí tus gastos del mes, presupuestos y gráficas." />
     </Screen>
@@ -51,6 +66,13 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  action: {
+    flex: 1,
+  },
   label: {
     color: colors.textMuted,
     fontSize: fontSize.caption,

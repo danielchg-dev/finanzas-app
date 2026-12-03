@@ -35,6 +35,10 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: tabIcon('home', 'home-outline') }} />
       <Tabs.Screen
+        name="transactions"
+        options={{ title: 'Movimientos', tabBarIcon: tabIcon('receipt', 'receipt-outline') }}
+      />
+      <Tabs.Screen
         name="accounts"
         options={{ title: 'Cuentas', tabBarIcon: tabIcon('wallet', 'wallet-outline') }}
       />

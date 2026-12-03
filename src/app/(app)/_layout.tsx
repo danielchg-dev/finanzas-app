@@ -18,6 +18,8 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="accounts/new" options={{ headerShown: true, title: 'Nueva cuenta' }} />
         <Stack.Screen name="accounts/[id]" options={{ headerShown: true, title: 'Editar cuenta' }} />
+        <Stack.Screen name="transactions/new" options={{ headerShown: true, title: 'Nuevo movimiento' }} />
+        <Stack.Screen name="transactions/[id]" options={{ headerShown: true, title: 'Editar movimiento' }} />
         <Stack.Screen name="update-password" />
       </Stack>
     </BiometricLockProvider>
