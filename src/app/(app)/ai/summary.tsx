@@ -118,7 +118,7 @@ type SummaryViewProps = {
 function SummaryView({ summary, createdAt, remaining, regenerating, regenerateError, onRegenerate }: SummaryViewProps) {
   const change = summary.previous_expense > 0 ? ((summary.expense - summary.previous_expense) / summary.previous_expense) * 100 : null;
   const generated = new Date(createdAt);
-  const generatedText = `Generado ${generated.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}`;
+  const generatedText = `Generado a las ${generated.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}`;
   const remainingText = describeRemaining(remaining);
 
   return (
@@ -179,9 +179,9 @@ function SummaryView({ summary, createdAt, remaining, regenerating, regenerateEr
       {!!regenerateError && <Notice message={regenerateError} />}
       <Button title="Generar de nuevo" variant="ghost" onPress={onRegenerate} loading={regenerating} />
       <Text style={styles.footnote}>
-        {`${generatedText}. `}
-        {remainingText ? `${remainingText} ` : ''}
-        La IA puede equivocarse; no es asesoría financiera profesional.
+        {[generatedText, remainingText, 'La IA puede equivocarse; no es asesoría financiera profesional.']
+          .filter(Boolean)
+          .join(' · ')}
       </Text>
     </>
   );

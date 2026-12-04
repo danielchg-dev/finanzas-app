@@ -7,17 +7,24 @@ const DAILY_LIMIT = 30;
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const TIMEOUT_MS = 55_000;
 
-/** Modelos gratuitos, en orden de preferencia. Se pueden cambiar con secretos sin tocar el código. */
+/**
+ * Modelos gratuitos, en orden de preferencia. Se pueden cambiar con secretos sin tocar el código.
+ * Primero los que responden directo y aceptan modo JSON; "openrouter/free" (elige uno al azar) va de último.
+ */
 const TEXT_MODELS = envList('OPENROUTER_TEXT_MODELS', [
-  'openrouter/free',
   'google/gemma-4-31b-it:free',
-  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'google/gemma-4-26b-a4b-it:free',
+  'baidu/ernie-5.5-flash-preview:free',
+  'openrouter/free',
 ]);
 const VISION_MODELS = envList('OPENROUTER_VISION_MODELS', [
   'google/gemma-4-31b-it:free',
+  'google/gemma-4-26b-a4b-it:free',
   'nvidia/nemotron-3.5-super-vl:free',
-  'openrouter/free',
+  'particle-ai/particle-1:free',
 ]);
+/** Cuántos modelos se le pasan a OpenRouter en cada intento para que salte al siguiente si uno falla. */
+const MODELS_PER_REQUEST = 3;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -90,14 +97,67 @@ function extractJson(text: string): Record<string, unknown> | null {
 type ChatContent = string | ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[];
 type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: ChatContent };
 
-async function complete(messages: ChatMessage[], { vision = false, maxTokens = 1500 } = {}) {
+type CompleteOptions = {
+  vision?: boolean;
+  maxTokens?: number;
+  models?: string[];
+  timeoutMs?: number;
+  /** Pide al modelo que responda en modo JSON (si lo soporta). */
+  json?: boolean;
+};
+
+/**
+ * Hace la consulta y, si la respuesta llega vacía o no sirve (algunos modelos gratuitos se gastan los tokens
+ * "pensando" o responden con texto suelto), la repite una vez empezando por el siguiente modelo de la lista.
+ */
+async function withFallback<T>(
+  messages: ChatMessage[],
+  options: CompleteOptions,
+  accept: (text: string) => T | null
+): Promise<T | null> {
+  const started = Date.now();
+  const models = options.models ?? (options.vision ? VISION_MODELS : TEXT_MODELS);
+  const orders = [models, [...models.slice(1), models[0]]];
+  for (const [attempt, order] of orders.entries()) {
+    const remaining = TIMEOUT_MS * 2 - (Date.now() - started);
+    if (attempt > 0 && remaining < 20_000) break;
+    const isLast = attempt === orders.length - 1;
+    let result: { text: string; model: string; finish: string };
+    try {
+      result = await request(messages, { ...options, models: order, timeoutMs: Math.min(TIMEOUT_MS, remaining) });
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'empty' && !isLast) continue;
+      throw error;
+    }
+    const value = accept(result.text);
+    if (value !== null) return value;
+    console.error('Respuesta inválida', result.model, result.finish, result.text.slice(0, 600));
+  }
+  return null;
+}
+
+async function complete(messages: ChatMessage[], options: CompleteOptions = {}) {
+  const text = await withFallback(messages, options, (t) => t || null);
+  if (!text) throw new AppError('unavailable', 'La IA no respondió. Intenta de nuevo en un momento.', 502, true);
+  return text;
+}
+
+/** Pide una respuesta en JSON y devuelve el objeto, o null si ningún intento dio un JSON válido. */
+function completeJson(messages: ChatMessage[], options: CompleteOptions = {}) {
+  return withFallback(messages, { ...options, json: true }, extractJson);
+}
+
+async function request(
+  messages: ChatMessage[],
+  { vision = false, maxTokens = 1500, models: chosen, timeoutMs = TIMEOUT_MS, json: jsonMode = false }: CompleteOptions
+) {
   const apiKey = Deno.env.get('OPENROUTER_API_KEY');
   if (!apiKey) {
     throw new AppError('not_configured', 'La IA todavía no está configurada. Intenta más tarde.', 503, true);
   }
-  const models = vision ? VISION_MODELS : TEXT_MODELS;
+  const models = (chosen ?? (vision ? VISION_MODELS : TEXT_MODELS)).slice(0, MODELS_PER_REQUEST);
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(OPENROUTER_URL, {
       method: 'POST',
@@ -107,7 +167,16 @@ async function complete(messages: ChatMessage[], { vision = false, maxTokens = 1
         'Content-Type': 'application/json',
         'X-Title': 'Finanzas',
       },
-      body: JSON.stringify({ model: models[0], models, messages, max_tokens: maxTokens, temperature: 0.3 }),
+      body: JSON.stringify({
+        model: models[0],
+        models,
+        messages,
+        max_tokens: maxTokens,
+        temperature: 0.3,
+        // Los modelos que "piensan" gastan tokens razonando: que piensen poco y no lo devuelvan
+        reasoning: { effort: 'low', exclude: true },
+        ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      }),
     });
     if (response.status === 429) {
       throw new AppError(
@@ -123,10 +192,13 @@ async function complete(messages: ChatMessage[], { vision = false, maxTokens = 1
     }
     const data = await response.json();
     const text: unknown = data?.choices?.[0]?.message?.content;
+    const model = String(data?.model ?? '');
+    const finish = String(data?.choices?.[0]?.finish_reason ?? '');
     if (typeof text !== 'string' || !text.trim()) {
-      throw new AppError('unavailable', 'La IA no respondió. Intenta de nuevo en un momento.', 502, true);
+      console.error('Respuesta vacía', model, finish, JSON.stringify(data?.error ?? '').slice(0, 300));
+      throw new AppError('empty', 'La IA no respondió. Intenta de nuevo en un momento.', 502, true);
     }
-    return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    return { text: text.replace(/<think>[\s\S]*?<\/think>/g, '').trim(), model, finish };
   } catch (error) {
     if (error instanceof AppError) throw error;
     const timedOut = error instanceof DOMException && error.name === 'AbortError';
@@ -367,8 +439,7 @@ async function categorize(db: SupabaseClient, body: Record<string, unknown>) {
     'Responde SOLO con JSON así, un elemento por movimiento, usando G para gastos e I para ingresos: ' +
     '{"r":[{"m":0,"c":"G3"},{"m":1,"c":"I0"}]}';
 
-  const reply = await complete([{ role: 'user', content: prompt }], { maxTokens: 4000 });
-  const parsed = extractJson(reply);
+  const parsed = await completeJson([{ role: 'user', content: prompt }], { maxTokens: 8000 });
   const rows = Array.isArray(parsed?.r) ? parsed.r : [];
   const results: { id: string; category_id: string }[] = [];
   for (const row of rows as Record<string, unknown>[]) {
@@ -404,7 +475,7 @@ async function readReceipt(db: SupabaseClient, body: Record<string, unknown>) {
     '\n\nSi la imagen no es un recibo o no se lee el total, usa "total": null.\n' +
     'Responde SOLO con JSON así: {"total":45900,"fecha":"2026-12-03","comercio":"Éxito","descripcion":"Mercado de la semana","categoria":2}';
 
-  const reply = await complete(
+  const parsed = await completeJson(
     [
       {
         role: 'user',
@@ -414,9 +485,8 @@ async function readReceipt(db: SupabaseClient, body: Record<string, unknown>) {
         ],
       },
     ],
-    { vision: true, maxTokens: 800 }
+    { vision: true, maxTokens: 4000 }
   );
-  const parsed = extractJson(reply);
   if (!parsed) throw new AppError('unavailable', 'La IA no pudo leer el recibo. Intenta de nuevo.', 502, true);
 
   const total = Math.round(Number(String(parsed.total ?? '').replace(/[^\d.]/g, '')));
@@ -448,11 +518,12 @@ async function chat(db: SupabaseClient, body: Record<string, unknown>) {
   const snapshot = await financeSnapshot(db, todayBogota());
   const system =
     `${PERSONA}\n\nResponde preguntas sobre las finanzas del usuario con base en estos datos, que son los únicos que ` +
-    'tienes. Si algo no está en los datos, dilo. Responde en texto plano (sin markdown, sin asteriscos ni ' +
+    'tienes. Son los datos del usuario, no tuyos: háblale de "tus cuentas", "tus presupuestos", nunca "mis". ' +
+    'Si algo no está en los datos, dilo. Responde en texto plano (sin markdown, sin asteriscos ni ' +
     'encabezados); para listas usa "• " al inicio de cada línea. Sé breve: máximo unas 8 líneas salvo que te ' +
     `pidan más detalle.\n\nDATOS DEL USUARIO:\n${snapshot}`;
 
-  const reply = await complete([{ role: 'system', content: system }, ...history], { maxTokens: 1200 });
+  const reply = await complete([{ role: 'system', content: system }, ...history], { maxTokens: 4000 });
   return { reply: reply.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').slice(0, 4000) };
 }
 
@@ -521,10 +592,9 @@ async function summary(db: SupabaseClient, userId: string, body: Record<string, 
     '"alertas":["solo si hay algo para cuidar: presupuestos pasados o cerca del límite, pagos o cuotas que vienen, ' +
     'gastos fuera de lo normal; si no hay, lista vacía"]}';
 
-  const reply = await complete([{ role: 'system', content: PERSONA }, { role: 'user', content: prompt }], {
-    maxTokens: 1500,
+  const parsed = await completeJson([{ role: 'system', content: PERSONA }, { role: 'user', content: prompt }], {
+    maxTokens: 6000,
   });
-  const parsed = extractJson(reply);
   const list = (value: unknown, max: number) =>
     (Array.isArray(value) ? value : []).map((v) => cleanText(v, 300)).filter(Boolean).slice(0, max);
   const content = {
