@@ -15,6 +15,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TextField } from '@/components/ui/text-field';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useCategories } from '@/hooks/use-categories';
+import { categorizeWithAI, describeRemaining } from '@/lib/ai';
 import { confirmAction, showMessage } from '@/lib/confirm';
 import { formatShortDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
@@ -51,6 +52,10 @@ const SIGN_MODES = [
 ] as const;
 
 type Loaded = { fileName: string; rows: string[][] };
+/** Clave con la que se guarda la categoría que propuso la IA para una descripción. */
+const aiKey = (row: { type: string; description: string }) => `${row.type}|${row.description}`;
+/** Máximo de descripciones distintas por consulta a la IA (lo mismo valida la función). */
+const AI_BATCH = 150;
 type Existing = { occurred_on: string; amount: number; type: string };
 type ImportRecord = { id: string; file_name: string | null; row_count: number; created_at: string; account_id: string };
 
@@ -71,7 +76,9 @@ export default function ImportScreen() {
   const [imports, setImports] = useState<ImportRecord[]>([]);
   const [pasteText, setPasteText] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'pick' | 'import' | `undo-${string}` | null>(null);
+  const [busy, setBusy] = useState<'pick' | 'import' | 'ai' | `undo-${string}` | null>(null);
+  const [aiCategories, setAiCategories] = useState<Map<string, string>>(new Map());
+  const [aiNotice, setAiNotice] = useState<{ tone: 'error' | 'info' | 'success'; message: string } | null>(null);
 
   const activeAccounts = accounts.filter((account) => !account.is_archived);
   const accountsById = new Map(accounts.map((account) => [account.id, account]));
@@ -147,6 +154,62 @@ export default function ImportScreen() {
   const expenseTotal = selected.filter((r) => r.type === 'expense').reduce((sum, r) => sum + r.amount, 0);
   const incomeTotal = selected.filter((r) => r.type === 'income').reduce((sum, r) => sum + r.amount, 0);
 
+  /** Categoría de una fila: la que propuso la IA o, si no, la de las reglas y el historial. */
+  function categoryFor(row: (typeof parsed)[number]) {
+    return aiCategories.get(aiKey(row)) ?? suggestCategory(row, categories, history);
+  }
+
+  /** Filas marcadas que quedaron en "Otros" (o sin categoría) y la IA aún no revisó. */
+  const unclear = selected.filter((row) => {
+    if (!row.description || aiCategories.has(aiKey(row))) return false;
+    const id = categoryFor(row);
+    const name = id ? categoriesById.get(id)?.name : undefined;
+    return !name || name === 'Otros gastos' || name === 'Otros ingresos';
+  });
+
+  async function improveWithAI() {
+    const unique = new Map<string, (typeof unclear)[number]>();
+    for (const row of unclear) if (!unique.has(aiKey(row))) unique.set(aiKey(row), row);
+    const batch = [...unique.entries()].slice(0, AI_BATCH);
+    if (!batch.length) return;
+    setAiNotice(null);
+    setBusy('ai');
+    const result = await categorizeWithAI(
+      batch.map(([, row], index) => ({
+        id: String(index),
+        text: row.description,
+        type: row.type,
+        amount: row.amount,
+      }))
+    );
+    setBusy(null);
+    if (!result.ok) {
+      setAiNotice({ tone: 'error', message: result.message });
+      return;
+    }
+    const next = new Map(aiCategories);
+    let improved = 0;
+    batch.forEach(([key, row], index) => {
+      const id = result.results.find((r) => r.id === String(index))?.category_id;
+      const category = id ? categoriesById.get(id) : undefined;
+      const valid = category && category.kind === row.type && !category.is_archived;
+      // Aunque la IA no encuentre nada mejor, la marcamos como revisada para no volver a enviarla
+      next.set(key, valid ? category.id : (suggestCategory(row, categories, history) ?? ''));
+      if (valid && !category.name.startsWith('Otros')) improved += 1;
+    });
+    setAiCategories(next);
+    const remaining = describeRemaining(result.remaining);
+    setAiNotice({
+      tone: improved ? 'success' : 'info',
+      message:
+        (improved === 0
+          ? 'La IA no encontró categorías más claras para estos movimientos.'
+          : improved === 1
+            ? 'La IA clasificó 1 descripción que estaba en "Otros".'
+            : `La IA clasificó ${improved} descripciones que estaban en "Otros".`) + (remaining ? ` ${remaining}` : ''),
+    });
+  }
+
   function toggleRow(line: number) {
     const update = (set: Set<number>) => {
       const next = new Set(set);
@@ -173,6 +236,8 @@ export default function ImportScreen() {
     setShowColumns(!layout.mapping);
     setExcluded(new Set());
     setKeptDuplicates(new Set());
+    setAiCategories(new Map());
+    setAiNotice(null);
     setError(null);
   }
 
@@ -227,7 +292,7 @@ export default function ImportScreen() {
       amount: row.amount,
       occurred_on: row.occurred_on,
       note: row.description || null,
-      category_id: suggestCategory(row, categories, history),
+      category_id: categoryFor(row) || null,
     }));
     const { error: importError } = await supabase.rpc('import_transactions', {
       p_account_id: accountId,
@@ -472,12 +537,27 @@ export default function ImportScreen() {
             </Text>
           </Card>
 
+          {unclear.length > 0 && (
+            <Button
+              title={
+                unclear.length === 1
+                  ? '✨ Clasificar con IA 1 movimiento en "Otros"'
+                  : `✨ Clasificar con IA ${unclear.length} movimientos en "Otros"`
+              }
+              variant="secondary"
+              onPress={improveWithAI}
+              loading={busy === 'ai'}
+              disabled={!!busy}
+            />
+          )}
+          {!!aiNotice && <Notice tone={aiNotice.tone} message={aiNotice.message} />}
+
           <Text style={styles.hint}>Toca un movimiento para incluirlo o quitarlo. Las categorías las puedes cambiar después en Movimientos.</Text>
 
           <Card flush>
             {parsed.slice(0, PREVIEW_ROWS).map((row, index) => {
               const checked = isSelected(row.line);
-              const categoryId = suggestCategory(row, categories, history);
+              const categoryId = categoryFor(row);
               const category = categoryId ? categoriesById.get(categoryId) : undefined;
               const isDuplicate = duplicates.has(row.line);
               return (

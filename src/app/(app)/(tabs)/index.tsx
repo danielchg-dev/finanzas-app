@@ -130,6 +130,24 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {hasAnyTransaction && (
+        <Card style={styles.aiCard}>
+          <View style={styles.aiHeader}>
+            <Ionicons name="sparkles" size={18} color="#A78BFA" />
+            <Text style={styles.aiTitle}>Tu asistente con IA</Text>
+          </View>
+          <Text style={styles.caption}>Un resumen de tu semana con consejos, o pregúntale lo que quieras.</Text>
+          <View style={styles.actions}>
+            <View style={styles.action}>
+              <Button title="Ver resumen" variant="secondary" onPress={() => router.push('/ai/summary')} />
+            </View>
+            <View style={styles.action}>
+              <Button title="Preguntar" variant="secondary" onPress={() => router.push('/ai/assistant')} />
+            </View>
+          </View>
+        </Card>
+      )}
+
       {activeTrips.length > 0 && (
         <View style={styles.section}>
           <SectionHeader title={activeTrips.length > 1 ? 'Tus viajes' : 'Tu viaje'} onPress={() => router.push('/trips')} />
@@ -405,6 +423,19 @@ function SectionHeader({ title, onPress }: { title: string; onPress?: () => void
 }
 
 const styles = StyleSheet.create({
+  aiCard: {
+    gap: spacing.sm,
+  },
+  aiHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  aiTitle: {
+    color: colors.text,
+    fontSize: fontSize.body,
+    fontWeight: '600',
+  },
   trip: {
     gap: spacing.sm,
   },

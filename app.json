@@ -39,6 +39,14 @@
         {
           "faceIDPermission": "Permite usar Face ID para desbloquear tus finanzas."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Permite usar la cámara para tomar fotos de tus recibos y registrarlos.",
+          "photosPermission": "Permite elegir fotos de recibos para registrarlos.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

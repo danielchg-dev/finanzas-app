@@ -60,6 +60,53 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_summaries: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          generated_on: string
+          id: string
+          period: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          created_at?: string
+          generated_on: string
+          id?: string
+          period: string
+          user_id?: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          generated_on?: string
+          id?: string
+          period?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_usage: {
+        Row: {
+          count: number
+          day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          day: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       budgets: {
         Row: {
           alert_threshold: number
@@ -825,6 +872,10 @@ export type Database = {
           month: string
         }[]
       }
+      consume_ai_quota: {
+        Args: { p_limit: number; p_user_id: string }
+        Returns: number
+      }
       delete_debt_payment: {
         Args: { p_payment_id: string }
         Returns: undefined
@@ -841,6 +892,7 @@ export type Database = {
         Args: { p_settlement_id: string }
         Returns: undefined
       }
+      release_ai_quota: { Args: { p_user_id: string }; Returns: undefined }
       save_trip_expense: {
         Args: {
           p_account_id: string | null

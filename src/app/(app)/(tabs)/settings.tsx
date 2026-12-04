@@ -49,6 +49,24 @@ export default function SettingsScreen() {
 
       <Card flush>
         <SettingsLink
+          icon="chatbubbles"
+          color={AI_COLOR}
+          title="Asistente con IA"
+          text="Pregúntale lo que quieras sobre tus gastos, presupuestos y metas."
+          onPress={() => router.push('/ai/assistant')}
+        />
+        <SettingsLink
+          divider
+          icon="sparkles"
+          color={AI_COLOR}
+          title="Resumen y consejos"
+          text="Cómo te fue esta semana o este mes, con alertas y consejos."
+          onPress={() => router.push('/ai/summary')}
+        />
+      </Card>
+
+      <Card flush>
+        <SettingsLink
           icon="flag"
           color={colors.warning}
           title="Metas de ahorro"
@@ -117,6 +135,9 @@ export default function SettingsScreen() {
     </Screen>
   );
 }
+
+/** Color de las funciones de inteligencia artificial. */
+const AI_COLOR = '#A78BFA';
 
 function SettingsLink({
   icon,

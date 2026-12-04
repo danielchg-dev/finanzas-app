@@ -42,6 +42,8 @@ export default function AppLayout() {
         <Stack.Screen name="trips/expense" options={{ headerShown: true, title: 'Gasto del viaje' }} />
         <Stack.Screen name="trips/settle" options={{ headerShown: true, title: 'Saldar cuentas' }} />
         <Stack.Screen name="import/index" options={{ headerShown: true, title: 'Importar movimientos' }} />
+        <Stack.Screen name="ai/assistant" options={{ headerShown: true, title: 'Asistente' }} />
+        <Stack.Screen name="ai/summary" options={{ headerShown: true, title: 'Resumen y consejos' }} />
         <Stack.Screen name="update-password" />
       </Stack>
     </BiometricLockProvider>

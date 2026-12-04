@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { CategoryPicker } from '@/components/category-picker';
+import { ReceiptReader } from '@/components/receipt-reader';
 import { AmountField } from '@/components/ui/amount-field';
 import { Button } from '@/components/ui/button';
 import { ChipGroup } from '@/components/ui/chip-group';
@@ -14,6 +15,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TextField } from '@/components/ui/text-field';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useCategories } from '@/hooks/use-categories';
+import { categorizeWithAI, describeRemaining, type ReceiptData } from '@/lib/ai';
 import { getCrossingMessage } from '@/lib/budgets';
 import { showMessage } from '@/lib/confirm';
 import { formatShortDate, todayISO } from '@/lib/dates';
@@ -71,6 +73,8 @@ export function TransactionForm({ transaction, initialType = 'expense', recurrin
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [aiNotice, setAiNotice] = useState<{ tone: 'error' | 'info' | 'success'; message: string } | null>(null);
 
   // Cuentas que se pueden elegir: las activas y, al editar, la que ya tenía aunque esté archivada
   const accountOptions = accounts.filter(
@@ -106,6 +110,40 @@ export function TransactionForm({ transaction, initialType = 'expense', recurrin
 
   function clearError(field: keyof FieldErrors) {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+  }
+
+  /** Llena el formulario con lo que la IA leyó de un recibo (siempre es un gasto). */
+  function applyReceipt(data: ReceiptData) {
+    setType('expense');
+    setErrors({});
+    setAiNotice(null);
+    if (data.amount && data.amount > 0) setAmount(Math.round(data.amount));
+    if (data.date && /^\d{4}-\d{2}-\d{2}$/.test(data.date) && data.date <= todayISO()) setDate(data.date);
+    if (data.description) setNote(data.description.slice(0, 280));
+    const category = categories.find((c) => c.id === data.category_id && c.kind === 'expense' && !c.is_archived);
+    setCategoryId(category ? category.id : null);
+  }
+
+  /** Pide a la IA la categoría que mejor encaja con la nota. */
+  async function suggestCategory() {
+    if (type === 'transfer') return;
+    setAiNotice(null);
+    setSuggesting(true);
+    const result = await categorizeWithAI([{ id: '1', text: note.trim(), type, amount: amount ?? 0 }]);
+    setSuggesting(false);
+    if (!result.ok) {
+      setAiNotice({ tone: 'error', message: result.message });
+      return;
+    }
+    const category = categoryOptions.find((c) => c.id === result.results[0]?.category_id);
+    const remaining = describeRemaining(result.remaining);
+    if (!category) {
+      setAiNotice({ tone: 'info', message: 'La IA no encontró una categoría clara para esa nota. Elígela tú.' });
+      return;
+    }
+    setCategoryId(category.id);
+    clearError('category');
+    setAiNotice({ tone: 'success', message: `Elegimos "${category.name}".${remaining ? ` ${remaining}` : ''}` });
   }
 
   async function handleSave() {
@@ -186,6 +224,8 @@ export function TransactionForm({ transaction, initialType = 'expense', recurrin
         />
       )}
 
+      {!isEditing && !recurring && type === 'expense' && <ReceiptReader onRead={applyReceipt} />}
+
       {!!error && <Notice message={error} />}
 
       <AmountField
@@ -257,6 +297,11 @@ export function TransactionForm({ transaction, initialType = 'expense', recurrin
         maxLength={280}
         autoCapitalize="sentences"
       />
+
+      {type !== 'transfer' && note.trim().length >= 3 && (
+        <Button title="✨ Sugerir categoría con IA" variant="ghost" onPress={suggestCategory} loading={suggesting} />
+      )}
+      {!!aiNotice && <Notice tone={aiNotice.tone} message={aiNotice.message} />}
 
       <Button
         title={isEditing ? 'Guardar cambios' : 'Guardar movimiento'}
