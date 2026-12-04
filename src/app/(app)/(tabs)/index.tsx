@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BudgetRow } from '@/components/budget-row';
+import { RecurringRow } from '@/components/recurring-row';
 import { CategoryBreakdown } from '@/components/charts/category-breakdown';
 import { MonthlyTrend } from '@/components/charts/monthly-trend';
 import { TransactionRow } from '@/components/transaction-row';
@@ -17,9 +18,11 @@ import { useAccounts } from '@/hooks/use-accounts';
 import { useBudgets } from '@/hooks/use-budgets';
 import { useCategories } from '@/hooks/use-categories';
 import { useHomeSummary } from '@/hooks/use-home-summary';
+import { useRecurring } from '@/hooks/use-recurring';
 import { getBudgetLevel } from '@/lib/budgets';
-import { addMonths, formatMonthLabel, formatMonthName, startOfMonth } from '@/lib/dates';
+import { addMonths, formatMonthLabel, formatMonthName, startOfMonth, todayISO } from '@/lib/dates';
 import { formatMoney, formatPercent } from '@/lib/format';
+import { getDueStatus } from '@/lib/recurring';
 import { supabase } from '@/lib/supabase';
 import { colors, fontSize, spacing } from '@/theme';
 
@@ -29,6 +32,7 @@ export default function HomeScreen() {
   const summary = useHomeSummary();
   const [month] = useState(() => startOfMonth(new Date()));
   const { budgets, reload: reloadBudgets } = useBudgets(month);
+  const { recurring, reload: reloadRecurring } = useRecurring();
   const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,10 +52,14 @@ export default function HomeScreen() {
     .filter((b) => getBudgetLevel(b.spent, b.budget_amount, b.alert_threshold) !== 'ok')
     .sort((a, b) => b.spent / b.budget_amount - a.spent / a.budget_amount);
 
+  // Pagos recurrentes vencidos o de los próximos 7 días (ya vienen ordenados por fecha)
+  const today = todayISO();
+  const upcoming = recurring.filter((r) => r.is_active && getDueStatus(r.next_due, today) !== 'later').slice(0, 4);
+
   const hasAnyTransaction = summary.recent.length > 0;
   const hasTrend = summary.trend.some((m) => m.income > 0 || m.expense > 0);
 
-  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets()]);
+  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets(), reloadRecurring()]);
 
   return (
     <Screen edges={TAB_EDGES} onRefresh={refresh}>
@@ -85,6 +93,25 @@ export default function HomeScreen() {
           />
         </View>
       </View>
+
+      {upcoming.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader title="Próximos pagos" onPress={() => router.push('/recurring')} />
+          <Card flush>
+            {upcoming.map((r, index) => (
+              <RecurringRow
+                key={r.id}
+                recurring={r}
+                category={r.category_id ? categoriesById.get(r.category_id) : undefined}
+                today={today}
+                divider={index > 0}
+                onPress={() => router.push({ pathname: '/recurring/[id]', params: { id: r.id } })}
+                onRegister={() => router.push({ pathname: '/transactions/new', params: { recurringId: r.id } })}
+              />
+            ))}
+          </Card>
+        </View>
+      )}
 
       {!summary.isLoading && !hasAnyTransaction ? (
         <Card>

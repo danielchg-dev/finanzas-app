@@ -20,13 +20,16 @@ type DateFieldProps = {
   /** Fecha "AAAA-MM-DD". */
   value: string;
   onChange: (iso: string) => void;
+  /** Atajos: "Hoy / Ayer" para cosas que ya pasaron, "Hoy / Mañana" para fechas futuras. */
+  shortcuts?: 'past' | 'future';
+  hint?: string;
 };
 
-/** Selector de fecha: atajos Hoy / Ayer y un calendario para otras fechas. */
-export function DateField({ label, value, onChange }: DateFieldProps) {
+/** Selector de fecha: atajos (Hoy / Ayer o Hoy / Mañana) y un calendario para otras fechas. */
+export function DateField({ label, value, onChange, shortcuts = 'past', hint }: DateFieldProps) {
   const today = todayISO();
-  const yesterday = addDays(today, -1);
-  const isOther = value !== today && value !== yesterday;
+  const second = addDays(today, shortcuts === 'future' ? 1 : -1);
+  const isOther = value !== today && value !== second;
   const [calendarOpen, setCalendarOpen] = useState(false);
 
   return (
@@ -42,10 +45,10 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
           }}
         />
         <QuickChip
-          label="Ayer"
-          selected={value === yesterday}
+          label={shortcuts === 'future' ? 'Mañana' : 'Ayer'}
+          selected={value === second}
           onPress={() => {
-            onChange(yesterday);
+            onChange(second);
             setCalendarOpen(false);
           }}
         />
@@ -65,6 +68,7 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
           }}
         />
       )}
+      {!!hint && <Text style={styles.hint}>{hint}</Text>}
     </View>
   );
 }
@@ -172,6 +176,11 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: fontSize.caption,
     fontWeight: '600',
+  },
+  hint: {
+    color: colors.textSubtle,
+    fontSize: fontSize.caption,
+    lineHeight: 18,
   },
   quickRow: {
     flexDirection: 'row',

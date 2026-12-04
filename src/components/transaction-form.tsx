@@ -16,10 +16,11 @@ import { useAccounts } from '@/hooks/use-accounts';
 import { useCategories } from '@/hooks/use-categories';
 import { getCrossingMessage } from '@/lib/budgets';
 import { showMessage } from '@/lib/confirm';
-import { todayISO } from '@/lib/dates';
+import { formatShortDate, todayISO } from '@/lib/dates';
+import { nextDueDate, suggestedPaymentDate } from '@/lib/recurring';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme';
-import type { Transaction, TransactionType } from '@/types/finance';
+import type { RecurringTransaction, Transaction, TransactionType } from '@/types/finance';
 
 /** Última cuenta usada, para proponerla en el siguiente movimiento. */
 const LAST_ACCOUNT_KEY = 'last-account-id';
@@ -36,6 +37,8 @@ type TransactionFormProps = {
   /** Movimiento a editar. Si no se pasa, se crea uno nuevo. */
   transaction?: Transaction;
   initialType?: TransactionType;
+  /** Pago recurrente que se está registrando: llena el formulario y, al guardar, avanza su fecha. */
+  recurring?: RecurringTransaction;
 };
 
 /** Vuelve a la pantalla anterior, o a Movimientos si se abrió directo (por ejemplo, en la web). */
@@ -44,20 +47,27 @@ export function goBackToTransactions() {
   else router.replace('/transactions');
 }
 
-export function TransactionForm({ transaction, initialType = 'expense' }: TransactionFormProps) {
+export function TransactionForm({ transaction, initialType = 'expense', recurring }: TransactionFormProps) {
   const isEditing = !!transaction;
   const { accounts, isLoading: loadingAccounts } = useAccounts();
   const { categories, isLoading: loadingCategories } = useCategories();
 
-  const [type, setType] = useState<TransactionType>(transaction?.type ?? initialType);
-  const [amount, setAmount] = useState<number | null>(
-    transaction ? Math.round(Number(transaction.amount)) : null
+  const [type, setType] = useState<TransactionType>(transaction?.type ?? recurring?.type ?? initialType);
+  const [amount, setAmount] = useState<number | null>(() => {
+    const initial = transaction?.amount ?? recurring?.amount;
+    return initial === undefined ? null : Math.round(Number(initial));
+  });
+  const [accountId, setAccountId] = useState<string | null>(
+    transaction?.account_id ?? recurring?.account_id ?? null
   );
-  const [accountId, setAccountId] = useState<string | null>(transaction?.account_id ?? null);
   const [toAccountId, setToAccountId] = useState<string | null>(transaction?.to_account_id ?? null);
-  const [categoryId, setCategoryId] = useState<string | null>(transaction?.category_id ?? null);
-  const [date, setDate] = useState(transaction?.occurred_on ?? todayISO());
-  const [note, setNote] = useState(transaction?.note ?? '');
+  const [categoryId, setCategoryId] = useState<string | null>(
+    transaction?.category_id ?? recurring?.category_id ?? null
+  );
+  const [date, setDate] = useState(
+    transaction?.occurred_on ?? (recurring ? suggestedPaymentDate(recurring.next_due, todayISO()) : todayISO())
+  );
+  const [note, setNote] = useState(transaction?.note ?? recurring?.name ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -125,7 +135,17 @@ export function TransactionForm({ transaction, initialType = 'expense' }: Transa
     };
     const { error: saveError } = isEditing
       ? await supabase.from('transactions').update(values).eq('id', transaction.id)
-      : await supabase.from('transactions').insert(values);
+      : recurring
+        ? await supabase.rpc('register_recurring', {
+            p_recurring_id: recurring.id,
+            p_amount: amount,
+            p_account_id: accountId,
+            p_category_id: categoryId,
+            p_occurred_on: date,
+            p_note: values.note,
+            p_next_due: nextDueDate(recurring.next_due, recurring),
+          })
+        : await supabase.from('transactions').insert(values);
     setSaving(false);
 
     if (saveError) {
@@ -152,12 +172,19 @@ export function TransactionForm({ transaction, initialType = 'expense' }: Transa
 
   return (
     <>
-      <SegmentedControl
-        segments={TYPE_SEGMENTS}
-        value={type}
-        onChange={changeType}
-        accessibilityLabel="Tipo de movimiento"
-      />
+      {recurring ? (
+        <Notice
+          tone="info"
+          message={`Registras "${recurring.name}". Ajusta el monto si cambió; al guardar, el siguiente quedará para el ${formatShortDate(nextDueDate(recurring.next_due, recurring))}.`}
+        />
+      ) : (
+        <SegmentedControl
+          segments={TYPE_SEGMENTS}
+          value={type}
+          onChange={changeType}
+          accessibilityLabel="Tipo de movimiento"
+        />
+      )}
 
       {!!error && <Notice message={error} />}
 

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { IconName } from '@/components/ui/icon';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { Screen, TAB_EDGES } from '@/components/ui/screen';
@@ -47,17 +48,21 @@ export default function SettingsScreen() {
       </Card>
 
       <Card flush>
-        <Pressable
+        <SettingsLink
+          icon="repeat"
+          color={colors.info}
+          title="Pagos recurrentes"
+          text="Arriendo, servicios, suscripciones, salario."
+          onPress={() => router.push('/recurring')}
+        />
+        <SettingsLink
+          icon="pricetags"
+          color={colors.primary}
+          title="Categorías"
+          text="Crea, edita o archiva tus categorías."
           onPress={() => router.push('/categories')}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-          <IconBadge icon="pricetags" color={colors.primary} size={36} />
-          <View style={styles.rowText}>
-            <Text style={styles.title}>Categorías</Text>
-            <Text style={styles.text}>Crea, edita o archiva tus categorías.</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
-        </Pressable>
+          divider
+        />
       </Card>
 
       {isAvailable && (
@@ -81,7 +86,41 @@ export default function SettingsScreen() {
   );
 }
 
+function SettingsLink({
+  icon,
+  color,
+  title,
+  text,
+  onPress,
+  divider,
+}: {
+  icon: IconName;
+  color: string;
+  title: string;
+  text: string;
+  onPress: () => void;
+  divider?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.link, divider && styles.divider, pressed && styles.pressed]}>
+      <IconBadge icon={icon} color={color} size={36} />
+      <View style={styles.rowText}>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.text}>{text}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  divider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   link: {
     flexDirection: 'row',
     alignItems: 'center',

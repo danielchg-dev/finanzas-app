@@ -62,6 +62,7 @@ export function formatDayLabel(iso: string) {
   const today = todayISO();
   if (iso === today) return 'Hoy';
   if (iso === addDays(today, -1)) return 'Ayer';
+  if (iso === addDays(today, 1)) return 'Mañana';
   const date = parseISODate(iso);
   const year = date.getFullYear() !== new Date().getFullYear() ? ` de ${date.getFullYear()}` : '';
   return `${capitalize(WEEKDAYS[date.getDay()])} ${date.getDate()} de ${MONTHS[date.getMonth()]}${year}`;
@@ -75,4 +76,22 @@ export function formatMonthName(month: Date) {
 /** "dic" (para los ejes de las gráficas). */
 export function formatShortMonth(month: Date) {
   return MONTHS[month.getMonth()].slice(0, 3);
+}
+
+/** Días que hay de `from` a `to` (negativo si `to` es anterior). */
+export function daysBetween(from: string, to: string) {
+  const ms = parseISODate(to).getTime() - parseISODate(from).getTime();
+  return Math.round(ms / 86_400_000);
+}
+
+/** "15 de diciembre" (con el año si no es el actual). */
+export function formatShortDate(iso: string) {
+  const date = parseISODate(iso);
+  const year = date.getFullYear() !== new Date().getFullYear() ? ` de ${date.getFullYear()}` : '';
+  return `${date.getDate()} de ${MONTHS[date.getMonth()]}${year}`;
+}
+
+/** "lunes", "martes"… */
+export function formatWeekday(iso: string) {
+  return WEEKDAYS[parseISODate(iso).getDay()];
 }

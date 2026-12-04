@@ -161,6 +161,76 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_transactions: {
+        Row: {
+          account_id: string
+          amount: number
+          anchor_day: number
+          category_id: string | null
+          created_at: string
+          frequency: string
+          id: string
+          interval_count: number
+          is_active: boolean
+          name: string
+          next_due: string
+          note: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          amount: number
+          anchor_day: number
+          category_id?: string | null
+          created_at?: string
+          frequency: string
+          id?: string
+          interval_count?: number
+          is_active?: boolean
+          name: string
+          next_due: string
+          note?: string | null
+          type: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          anchor_day?: number
+          category_id?: string | null
+          created_at?: string
+          frequency?: string
+          id?: string
+          interval_count?: number
+          is_active?: boolean
+          name?: string
+          next_due?: string
+          note?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_transactions_account_id_user_id_fkey"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "recurring_transactions_category_id_user_id_fkey"
+            columns: ["category_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           account_id: string
@@ -170,6 +240,7 @@ export type Database = {
           id: string
           note: string | null
           occurred_on: string
+          recurring_id: string | null
           to_account_id: string | null
           type: string
           updated_at: string
@@ -184,6 +255,7 @@ export type Database = {
           id?: string
           note?: string | null
           occurred_on?: string
+          recurring_id?: string | null
           to_account_id?: string | null
           type: string
           updated_at?: string
@@ -197,6 +269,7 @@ export type Database = {
           id?: string
           note?: string | null
           occurred_on?: string
+          recurring_id?: string | null
           to_account_id?: string | null
           type?: string
           updated_at?: string
@@ -285,6 +358,18 @@ export type Database = {
           kind: string
           total: number
         }[]
+      }
+      register_recurring: {
+        Args: {
+          p_account_id: string
+          p_amount: number
+          p_category_id: string | null
+          p_next_due: string
+          p_note: string | null
+          p_occurred_on: string
+          p_recurring_id: string
+        }
+        Returns: string
       }
     }
     Enums: {

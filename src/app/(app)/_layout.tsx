@@ -25,6 +25,9 @@ export default function AppLayout() {
         <Stack.Screen name="categories/[id]" options={{ headerShown: true, title: 'Editar categoría' }} />
         <Stack.Screen name="budgets/new" options={{ headerShown: true, title: 'Nuevo presupuesto' }} />
         <Stack.Screen name="budgets/[id]" options={{ headerShown: true, title: 'Editar presupuesto' }} />
+        <Stack.Screen name="recurring/index" options={{ headerShown: true, title: 'Pagos recurrentes' }} />
+        <Stack.Screen name="recurring/new" options={{ headerShown: true, title: 'Nuevo pago recurrente' }} />
+        <Stack.Screen name="recurring/[id]" options={{ headerShown: true, title: 'Pago recurrente' }} />
         <Stack.Screen name="update-password" />
       </Stack>
     </BiometricLockProvider>

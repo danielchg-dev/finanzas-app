@@ -9,6 +9,11 @@ export type Account = Omit<Tables<'accounts'>, 'type'> & { type: AccountType };
 export type Category = Omit<Tables<'categories'>, 'kind'> & { kind: CategoryKind };
 export type Transaction = Omit<Tables<'transactions'>, 'type'> & { type: TransactionType };
 export type Budget = Tables<'budgets'>;
+export type RecurringFrequency = 'weekly' | 'monthly' | 'yearly';
+export type RecurringTransaction = Omit<Tables<'recurring_transactions'>, 'type' | 'frequency'> & {
+  type: CategoryKind;
+  frequency: RecurringFrequency;
+};
 export type Profile = Tables<'profiles'>;
 
 export type BudgetStatus = Database['public']['Functions']['budget_status']['Returns'][number];
