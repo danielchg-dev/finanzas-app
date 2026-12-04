@@ -57,6 +57,14 @@ export default function SettingsScreen() {
         />
         <SettingsLink
           divider
+          icon="card"
+          color={colors.danger}
+          title="Deudas y préstamos"
+          text="Lo que debes y lo que te deben, con cuotas e intereses."
+          onPress={() => router.push('/debts')}
+        />
+        <SettingsLink
+          divider
           icon="repeat"
           color={colors.info}
           title="Pagos recurrentes"

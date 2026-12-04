@@ -16,6 +16,28 @@ export type RecurringTransaction = Omit<Tables<'recurring_transactions'>, 'type'
 };
 export type Profile = Tables<'profiles'>;
 export type GoalContribution = Tables<'goal_contributions'>;
+export type DebtPaymentKind = 'payment' | 'charge';
+export type DebtPayment = Omit<Tables<'debt_payments'>, 'kind'> & { kind: DebtPaymentKind };
+
+/** Deuda con lo abonado, los cargos y el saldo (vista debt_summaries). */
+export type Debt = {
+  id: string;
+  direction: 'owe' | 'owed';
+  name: string;
+  counterparty: string | null;
+  amount: number;
+  start_date: string;
+  interest_rate: number | null;
+  rate_period: 'monthly' | 'annual' | null;
+  installment: number | null;
+  payment_day: number | null;
+  is_archived: boolean;
+  created_at: string;
+  paid: number;
+  charged: number;
+  balance: number;
+  last_payment_on: string | null;
+};
 
 /** Meta de ahorro con lo que lleva ahorrado (vista goal_summaries). */
 export type SavingsGoal = {

@@ -32,6 +32,10 @@ export default function AppLayout() {
         <Stack.Screen name="goals/new" options={{ headerShown: true, title: 'Nueva meta' }} />
         <Stack.Screen name="goals/[id]" options={{ headerShown: true, title: 'Meta' }} />
         <Stack.Screen name="goals/contribute" options={{ headerShown: true, title: 'Aportar a la meta' }} />
+        <Stack.Screen name="debts/index" options={{ headerShown: true, title: 'Deudas y préstamos' }} />
+        <Stack.Screen name="debts/new" options={{ headerShown: true, title: 'Nueva deuda' }} />
+        <Stack.Screen name="debts/[id]" options={{ headerShown: true, title: 'Deuda' }} />
+        <Stack.Screen name="debts/payment" options={{ headerShown: true, title: 'Abonar' }} />
         <Stack.Screen name="update-password" />
       </Stack>
     </BiometricLockProvider>

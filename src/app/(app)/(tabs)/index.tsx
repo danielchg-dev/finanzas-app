@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BudgetRow } from '@/components/budget-row';
+import { installmentColor } from '@/components/debt-card';
 import { GoalCard } from '@/components/goal-card';
 import { RecurringRow } from '@/components/recurring-row';
 import { CategoryBreakdown } from '@/components/charts/category-breakdown';
@@ -18,11 +19,13 @@ import { Screen, TAB_EDGES } from '@/components/ui/screen';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useBudgets } from '@/hooks/use-budgets';
 import { useCategories } from '@/hooks/use-categories';
+import { useDebts } from '@/hooks/use-debts';
 import { useGoals } from '@/hooks/use-goals';
 import { useHomeSummary } from '@/hooks/use-home-summary';
 import { useRecurring } from '@/hooks/use-recurring';
 import { getBudgetLevel } from '@/lib/budgets';
 import { addMonths, formatMonthLabel, formatMonthName, startOfMonth, todayISO } from '@/lib/dates';
+import { describeInstallment, getInstallmentStatus } from '@/lib/debts';
 import { formatMoney, formatPercent } from '@/lib/format';
 import { getDueStatus } from '@/lib/recurring';
 import { supabase } from '@/lib/supabase';
@@ -36,6 +39,7 @@ export default function HomeScreen() {
   const { budgets, reload: reloadBudgets } = useBudgets(month);
   const { recurring, reload: reloadRecurring } = useRecurring();
   const { goals, reload: reloadGoals } = useGoals();
+  const { debts, reload: reloadDebts } = useDebts();
   const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,10 +66,22 @@ export default function HomeScreen() {
   // Metas en curso (ya vienen ordenadas por fecha meta)
   const activeGoals = goals.filter((g) => !g.is_archived && g.saved < g.target_amount).slice(0, 3);
 
+  // Deudas abiertas: totales y cuotas vencidas o de los próximos 7 días
+  const openDebts = debts.filter((d) => !d.is_archived && d.balance > 0);
+  const totalOwe = openDebts.filter((d) => d.direction === 'owe').reduce((sum, d) => sum + d.balance, 0);
+  const totalOwed = openDebts.filter((d) => d.direction === 'owed').reduce((sum, d) => sum + d.balance, 0);
+  const debtAlerts = openDebts
+    .map((debt) => ({ debt, status: getInstallmentStatus(debt, today) }))
+    .filter(
+      (item): item is { debt: (typeof openDebts)[number]; status: NonNullable<typeof item.status> } =>
+        item.status?.kind === 'overdue' || (item.status?.kind === 'due' && item.status.days <= 7)
+    )
+    .slice(0, 3);
+
   const hasAnyTransaction = summary.recent.length > 0;
   const hasTrend = summary.trend.some((m) => m.income > 0 || m.expense > 0);
 
-  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets(), reloadRecurring(), reloadGoals()]);
+  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets(), reloadRecurring(), reloadGoals(), reloadDebts()]);
 
   return (
     <Screen edges={TAB_EDGES} onRefresh={refresh}>
@@ -130,6 +146,45 @@ export default function HomeScreen() {
               onPress={() => router.push({ pathname: '/goals/[id]', params: { id: goal.id } })}
             />
           ))}
+        </View>
+      )}
+
+      {openDebts.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader title="Deudas" onPress={() => router.push('/debts')} />
+          <Card style={styles.monthCard}>
+            <View style={styles.figures}>
+              {totalOwe > 0 && (
+                <View style={styles.figure}>
+                  <Text style={styles.figureLabel}>Debes</Text>
+                  <Text style={[styles.figureValue, { color: colors.danger }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {formatMoney(totalOwe)}
+                  </Text>
+                </View>
+              )}
+              {totalOwed > 0 && (
+                <View style={styles.figure}>
+                  <Text style={styles.figureLabel}>Te deben</Text>
+                  <Text style={[styles.figureValue, { color: colors.info }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {formatMoney(totalOwed)}
+                  </Text>
+                </View>
+              )}
+            </View>
+            {debtAlerts.map(({ debt, status }) => (
+              <Pressable
+                key={debt.id}
+                onPress={() => router.push({ pathname: '/debts/[id]', params: { id: debt.id } })}
+                accessibilityRole="button"
+                style={styles.insight}>
+                <Ionicons name="alert-circle-outline" size={18} color={installmentColor(status)} />
+                <Text style={styles.insightText}>
+                  <Text style={styles.insightStrong}>{debt.name}</Text>
+                  {`: ${describeInstallment(status, debt.direction)}`}
+                </Text>
+              </Pressable>
+            ))}
+          </Card>
         </View>
       )}
 
@@ -390,6 +445,10 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: fontSize.caption + 1,
     lineHeight: 20,
+  },
+  insightStrong: {
+    color: colors.text,
+    fontWeight: '600',
   },
   empty: {
     color: colors.textMuted,

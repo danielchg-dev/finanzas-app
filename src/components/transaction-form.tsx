@@ -22,8 +22,8 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme';
 import type { RecurringTransaction, Transaction, TransactionType } from '@/types/finance';
 
-/** Última cuenta usada, para proponerla en el siguiente movimiento. */
-const LAST_ACCOUNT_KEY = 'last-account-id';
+/** Última cuenta usada, para proponerla en el próximo movimiento. */
+export const LAST_ACCOUNT_KEY = 'last-account-id';
 
 const TYPE_SEGMENTS = [
   { value: 'expense', label: 'Gasto', color: colors.danger, softColor: colors.dangerSoft },

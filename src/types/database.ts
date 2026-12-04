@@ -136,6 +136,103 @@ export type Database = {
         }
         Relationships: []
       }
+      debt_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          debt_id: string
+          id: string
+          kind: string
+          note: string | null
+          occurred_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          debt_id: string
+          id?: string
+          kind?: string
+          note?: string | null
+          occurred_on?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          debt_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          occurred_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_payments_debt_id_user_id_fkey"
+            columns: ["debt_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      debts: {
+        Row: {
+          amount: number
+          counterparty: string | null
+          created_at: string
+          direction: string
+          id: string
+          installment: number | null
+          interest_rate: number | null
+          is_archived: boolean
+          name: string
+          note: string | null
+          payment_day: number | null
+          rate_period: string | null
+          start_date: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          counterparty?: string | null
+          created_at?: string
+          direction: string
+          id?: string
+          installment?: number | null
+          interest_rate?: number | null
+          is_archived?: boolean
+          name: string
+          note?: string | null
+          payment_day?: number | null
+          rate_period?: string | null
+          start_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          counterparty?: string | null
+          created_at?: string
+          direction?: string
+          id?: string
+          installment?: number | null
+          interest_rate?: number | null
+          is_archived?: boolean
+          name?: string
+          note?: string | null
+          payment_day?: number | null
+          rate_period?: string | null
+          start_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       goal_contributions: {
         Row: {
           amount: number
@@ -316,6 +413,7 @@ export type Database = {
           amount: number
           category_id: string | null
           created_at: string
+          debt_payment_id: string | null
           id: string
           note: string | null
           occurred_on: string
@@ -331,6 +429,7 @@ export type Database = {
           amount: number
           category_id?: string | null
           created_at?: string
+          debt_payment_id?: string | null
           id?: string
           note?: string | null
           occurred_on?: string
@@ -345,6 +444,7 @@ export type Database = {
           amount?: number
           category_id?: string | null
           created_at?: string
+          debt_payment_id?: string | null
           id?: string
           note?: string | null
           occurred_on?: string
@@ -403,6 +503,30 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      debt_summaries: {
+        Row: {
+          amount: number | null
+          balance: number | null
+          charged: number | null
+          counterparty: string | null
+          created_at: string | null
+          direction: string | null
+          id: string | null
+          installment: number | null
+          interest_rate: number | null
+          is_archived: boolean | null
+          last_payment_on: string | null
+          name: string | null
+          note: string | null
+          paid: number | null
+          payment_day: number | null
+          rate_period: string | null
+          start_date: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       goal_summaries: {
         Row: {
           color: string | null
@@ -444,6 +568,10 @@ export type Database = {
           month: string
         }[]
       }
+      delete_debt_payment: {
+        Args: { p_payment_id: string }
+        Returns: undefined
+      }
       monthly_summary: {
         Args: { p_month?: string }
         Returns: {
@@ -454,6 +582,18 @@ export type Database = {
           kind: string
           total: number
         }[]
+      }
+      register_debt_payment: {
+        Args: {
+          p_account_id: string | null
+          p_amount: number
+          p_category_id: string | null
+          p_debt_id: string
+          p_kind: string
+          p_note: string | null
+          p_occurred_on: string
+        }
+        Returns: string
       }
       register_recurring: {
         Args: {
