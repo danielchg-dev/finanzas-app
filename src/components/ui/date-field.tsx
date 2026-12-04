@@ -20,8 +20,11 @@ type DateFieldProps = {
   /** Fecha "AAAA-MM-DD". */
   value: string;
   onChange: (iso: string) => void;
-  /** Atajos: "Hoy / Ayer" para cosas que ya pasaron, "Hoy / Mañana" para fechas futuras. */
-  shortcuts?: 'past' | 'future';
+  /**
+   * Atajos: "Hoy / Ayer" para cosas que ya pasaron, "Hoy / Mañana" para fechas futuras,
+   * o ninguno (solo el calendario) para fechas lejanas.
+   */
+  shortcuts?: 'past' | 'future' | 'none';
   hint?: string;
 };
 
@@ -36,26 +39,30 @@ export function DateField({ label, value, onChange, shortcuts = 'past', hint }: 
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.quickRow}>
+        {shortcuts !== 'none' && (
+          <>
+            <QuickChip
+              label="Hoy"
+              selected={value === today}
+              onPress={() => {
+                onChange(today);
+                setCalendarOpen(false);
+              }}
+            />
+            <QuickChip
+              label={shortcuts === 'future' ? 'Mañana' : 'Ayer'}
+              selected={value === second}
+              onPress={() => {
+                onChange(second);
+                setCalendarOpen(false);
+              }}
+            />
+          </>
+        )}
         <QuickChip
-          label="Hoy"
-          selected={value === today}
-          onPress={() => {
-            onChange(today);
-            setCalendarOpen(false);
-          }}
-        />
-        <QuickChip
-          label={shortcuts === 'future' ? 'Mañana' : 'Ayer'}
-          selected={value === second}
-          onPress={() => {
-            onChange(second);
-            setCalendarOpen(false);
-          }}
-        />
-        <QuickChip
-          label={isOther ? formatDayLabel(value) : 'Otra fecha'}
+          label={shortcuts === 'none' || isOther ? formatDayLabel(value) : 'Otra fecha'}
           icon="calendar-outline"
-          selected={isOther || calendarOpen}
+          selected={shortcuts === 'none' || isOther || calendarOpen}
           onPress={() => setCalendarOpen((open) => !open)}
         />
       </View>

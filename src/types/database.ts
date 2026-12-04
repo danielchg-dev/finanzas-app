@@ -136,6 +136,45 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_contributions: {
+        Row: {
+          amount: number
+          created_at: string
+          goal_id: string
+          id: string
+          note: string | null
+          occurred_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          goal_id: string
+          id?: string
+          note?: string | null
+          occurred_on?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          goal_id?: string
+          id?: string
+          note?: string | null
+          occurred_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_contributions_goal_id_user_id_fkey"
+            columns: ["goal_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "savings_goals"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -231,6 +270,46 @@ export type Database = {
           },
         ]
       }
+      savings_goals: {
+        Row: {
+          color: string
+          created_at: string
+          icon: string
+          id: string
+          is_archived: boolean
+          name: string
+          target_amount: number
+          target_date: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          is_archived?: boolean
+          name: string
+          target_amount: number
+          target_date?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          is_archived?: boolean
+          name?: string
+          target_amount?: number
+          target_date?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           account_id: string
@@ -319,6 +398,23 @@ export type Database = {
         Row: {
           account_id: string | null
           balance: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      goal_summaries: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          icon: string | null
+          id: string | null
+          is_archived: boolean | null
+          last_contribution_on: string | null
+          name: string | null
+          saved: number | null
+          target_amount: number | null
+          target_date: string | null
           user_id: string | null
         }
         ComputedFields: never

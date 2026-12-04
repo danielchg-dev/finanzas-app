@@ -49,6 +49,14 @@ export default function SettingsScreen() {
 
       <Card flush>
         <SettingsLink
+          icon="flag"
+          color={colors.warning}
+          title="Metas de ahorro"
+          text="Aparta plata para un viaje, una moto o un fondo de emergencia."
+          onPress={() => router.push('/goals')}
+        />
+        <SettingsLink
+          divider
           icon="repeat"
           color={colors.info}
           title="Pagos recurrentes"

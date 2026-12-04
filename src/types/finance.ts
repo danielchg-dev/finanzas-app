@@ -15,6 +15,21 @@ export type RecurringTransaction = Omit<Tables<'recurring_transactions'>, 'type'
   frequency: RecurringFrequency;
 };
 export type Profile = Tables<'profiles'>;
+export type GoalContribution = Tables<'goal_contributions'>;
+
+/** Meta de ahorro con lo que lleva ahorrado (vista goal_summaries). */
+export type SavingsGoal = {
+  id: string;
+  name: string;
+  target_amount: number;
+  target_date: string | null;
+  icon: string;
+  color: string;
+  is_archived: boolean;
+  created_at: string;
+  saved: number;
+  last_contribution_on: string | null;
+};
 
 export type BudgetStatus = Database['public']['Functions']['budget_status']['Returns'][number];
 export type MonthlyTotals = Database['public']['Functions']['monthly_totals']['Returns'][number];

@@ -18,6 +18,14 @@ export const CATEGORY_ICONS: readonly IconName[] = [
   'pricetag', 'add-circle', 'ellipsis-horizontal',
 ];
 
+/** Íconos para las metas de ahorro. */
+export const GOAL_ICONS: readonly IconName[] = [
+  'trophy', 'flag', 'star', 'rocket', 'airplane', 'globe', 'umbrella', 'home', 'bed', 'car', 'bicycle',
+  'laptop', 'phone-portrait', 'game-controller', 'camera', 'school', 'book', 'briefcase', 'storefront',
+  'heart', 'people', 'gift', 'diamond', 'ribbon', 'paw', 'medkit', 'shield-checkmark', 'trending-up',
+  'cash', 'wallet', 'musical-notes', 'shirt', 'sparkles', 'construct',
+];
+
 /** Nombre en español de cada ícono, para lectores de pantalla. */
 const ICON_NAMES: Partial<Record<IconName, string>> = {
   'cart': 'Carrito',
@@ -91,6 +99,12 @@ const ICON_NAMES: Partial<Record<IconName, string>> = {
   'pricetag': 'Etiqueta',
   'add-circle': 'Otros ingresos',
   'ellipsis-horizontal': 'Otros',
+  'trophy': 'Trofeo',
+  'flag': 'Bandera',
+  'star': 'Estrella',
+  'rocket': 'Cohete',
+  'camera': 'Cámara',
+  'ribbon': 'Premio',
 };
 
 type IconPickerProps = {
@@ -99,14 +113,16 @@ type IconPickerProps = {
   /** Color con el que se resalta el ícono elegido. */
   color: string;
   onChange: (icon: IconName) => void;
+  /** Íconos a mostrar (por defecto, los de categorías). */
+  icons?: readonly IconName[];
 };
 
-export function IconPicker({ label, value, color, onChange }: IconPickerProps) {
+export function IconPicker({ label, value, color, onChange, icons = CATEGORY_ICONS }: IconPickerProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={label}>
-        {CATEGORY_ICONS.map((icon) => {
+        {icons.map((icon) => {
           const selected = icon === value;
           return (
             <Pressable

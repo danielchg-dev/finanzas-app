@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BudgetRow } from '@/components/budget-row';
+import { GoalCard } from '@/components/goal-card';
 import { RecurringRow } from '@/components/recurring-row';
 import { CategoryBreakdown } from '@/components/charts/category-breakdown';
 import { MonthlyTrend } from '@/components/charts/monthly-trend';
@@ -17,6 +18,7 @@ import { Screen, TAB_EDGES } from '@/components/ui/screen';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useBudgets } from '@/hooks/use-budgets';
 import { useCategories } from '@/hooks/use-categories';
+import { useGoals } from '@/hooks/use-goals';
 import { useHomeSummary } from '@/hooks/use-home-summary';
 import { useRecurring } from '@/hooks/use-recurring';
 import { getBudgetLevel } from '@/lib/budgets';
@@ -33,6 +35,7 @@ export default function HomeScreen() {
   const [month] = useState(() => startOfMonth(new Date()));
   const { budgets, reload: reloadBudgets } = useBudgets(month);
   const { recurring, reload: reloadRecurring } = useRecurring();
+  const { goals, reload: reloadGoals } = useGoals();
   const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,10 +59,13 @@ export default function HomeScreen() {
   const today = todayISO();
   const upcoming = recurring.filter((r) => r.is_active && getDueStatus(r.next_due, today) !== 'later').slice(0, 4);
 
+  // Metas en curso (ya vienen ordenadas por fecha meta)
+  const activeGoals = goals.filter((g) => !g.is_archived && g.saved < g.target_amount).slice(0, 3);
+
   const hasAnyTransaction = summary.recent.length > 0;
   const hasTrend = summary.trend.some((m) => m.income > 0 || m.expense > 0);
 
-  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets(), reloadRecurring()]);
+  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets(), reloadRecurring(), reloadGoals()]);
 
   return (
     <Screen edges={TAB_EDGES} onRefresh={refresh}>
@@ -110,6 +116,20 @@ export default function HomeScreen() {
               />
             ))}
           </Card>
+        </View>
+      )}
+
+      {activeGoals.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader title="Tus metas" onPress={() => router.push('/goals')} />
+          {activeGoals.map((goal) => (
+            <GoalCard
+              key={goal.id}
+              goal={goal}
+              today={today}
+              onPress={() => router.push({ pathname: '/goals/[id]', params: { id: goal.id } })}
+            />
+          ))}
         </View>
       )}
 

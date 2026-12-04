@@ -28,6 +28,10 @@ export default function AppLayout() {
         <Stack.Screen name="recurring/index" options={{ headerShown: true, title: 'Pagos recurrentes' }} />
         <Stack.Screen name="recurring/new" options={{ headerShown: true, title: 'Nuevo pago recurrente' }} />
         <Stack.Screen name="recurring/[id]" options={{ headerShown: true, title: 'Pago recurrente' }} />
+        <Stack.Screen name="goals/index" options={{ headerShown: true, title: 'Metas de ahorro' }} />
+        <Stack.Screen name="goals/new" options={{ headerShown: true, title: 'Nueva meta' }} />
+        <Stack.Screen name="goals/[id]" options={{ headerShown: true, title: 'Meta' }} />
+        <Stack.Screen name="goals/contribute" options={{ headerShown: true, title: 'Aportar a la meta' }} />
         <Stack.Screen name="update-password" />
       </Stack>
     </BiometricLockProvider>
