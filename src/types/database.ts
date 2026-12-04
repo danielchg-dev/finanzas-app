@@ -272,6 +272,42 @@ export type Database = {
           },
         ]
       }
+      imports: {
+        Row: {
+          account_id: string
+          created_at: string
+          file_name: string | null
+          id: string
+          row_count: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          file_name?: string | null
+          id?: string
+          row_count?: number
+          user_id?: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          file_name?: string | null
+          id?: string
+          row_count?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "imports_account_id_user_id_fkey"
+            columns: ["account_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -415,6 +451,7 @@ export type Database = {
           created_at: string
           debt_payment_id: string | null
           id: string
+          import_id: string | null
           note: string | null
           occurred_on: string
           recurring_id: string | null
@@ -431,6 +468,7 @@ export type Database = {
           created_at?: string
           debt_payment_id?: string | null
           id?: string
+          import_id?: string | null
           note?: string | null
           occurred_on?: string
           recurring_id?: string | null
@@ -446,6 +484,7 @@ export type Database = {
           created_at?: string
           debt_payment_id?: string | null
           id?: string
+          import_id?: string | null
           note?: string | null
           occurred_on?: string
           recurring_id?: string | null
@@ -571,6 +610,10 @@ export type Database = {
       delete_debt_payment: {
         Args: { p_payment_id: string }
         Returns: undefined
+      }
+      import_transactions: {
+        Args: { p_account_id: string; p_file_name: string; p_rows: Json }
+        Returns: string
       }
       monthly_summary: {
         Args: { p_month?: string }

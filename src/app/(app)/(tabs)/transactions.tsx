@@ -64,7 +64,10 @@ export default function TransactionsScreen() {
       <Screen
         edges={TAB_EDGES}
         onRefresh={() => Promise.all([reload(), reloadAccounts(), reloadCategories()])}>
-        <PageHeader title="Movimientos" />
+        <PageHeader
+          title="Movimientos"
+          action={{ icon: 'cloud-upload-outline', label: 'Importar movimientos', onPress: () => router.push('/import') }}
+        />
 
         <MonthNav month={month} onChange={setMonth} />
 

@@ -36,6 +36,7 @@ export default function AppLayout() {
         <Stack.Screen name="debts/new" options={{ headerShown: true, title: 'Nueva deuda' }} />
         <Stack.Screen name="debts/[id]" options={{ headerShown: true, title: 'Deuda' }} />
         <Stack.Screen name="debts/payment" options={{ headerShown: true, title: 'Abonar' }} />
+        <Stack.Screen name="import/index" options={{ headerShown: true, title: 'Importar movimientos' }} />
         <Stack.Screen name="update-password" />
       </Stack>
     </BiometricLockProvider>

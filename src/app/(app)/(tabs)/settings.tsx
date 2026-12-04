@@ -72,6 +72,14 @@ export default function SettingsScreen() {
           onPress={() => router.push('/recurring')}
         />
         <SettingsLink
+          icon="cloud-upload"
+          color={colors.success}
+          title="Importar movimientos"
+          text="Trae los movimientos del extracto de tu banco (CSV)."
+          onPress={() => router.push('/import')}
+          divider
+        />
+        <SettingsLink
           icon="pricetags"
           color={colors.primary}
           title="Categorías"
