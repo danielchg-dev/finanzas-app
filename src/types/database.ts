@@ -443,6 +443,55 @@ export type Database = {
         }
         Relationships: []
       }
+      trips: {
+        Row: {
+          budget: number | null
+          created_at: string
+          currency: string
+          destination: string | null
+          end_date: string
+          exchange_rate: number
+          id: string
+          is_archived: boolean
+          name: string
+          note: string | null
+          start_date: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget?: number | null
+          created_at?: string
+          currency?: string
+          destination?: string | null
+          end_date: string
+          exchange_rate?: number
+          id?: string
+          is_archived?: boolean
+          name: string
+          note?: string | null
+          start_date: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          budget?: number | null
+          created_at?: string
+          currency?: string
+          destination?: string | null
+          end_date?: string
+          exchange_rate?: number
+          id?: string
+          is_archived?: boolean
+          name?: string
+          note?: string | null
+          start_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           account_id: string
@@ -456,6 +505,7 @@ export type Database = {
           occurred_on: string
           recurring_id: string | null
           to_account_id: string | null
+          trip_id: string | null
           type: string
           updated_at: string
           user_id: string
@@ -473,6 +523,7 @@ export type Database = {
           occurred_on?: string
           recurring_id?: string | null
           to_account_id?: string | null
+          trip_id?: string | null
           type: string
           updated_at?: string
           user_id?: string
@@ -489,6 +540,7 @@ export type Database = {
           occurred_on?: string
           recurring_id?: string | null
           to_account_id?: string | null
+          trip_id?: string | null
           type?: string
           updated_at?: string
           user_id?: string
@@ -531,8 +583,174 @@ export type Database = {
           },
         ]
       }
+      trip_members: {
+        Row: {
+          created_at: string
+          id: string
+          is_me: boolean
+          name: string
+          trip_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_me?: boolean
+          name: string
+          trip_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_me?: boolean
+          name?: string
+          trip_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trip_expense_shares: {
+        Row: {
+          amount: number
+          expense_id: string
+          member_id: string
+          trip_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          expense_id: string
+          member_id: string
+          trip_id: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          expense_id?: string
+          member_id?: string
+          trip_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trip_expenses: {
+        Row: {
+          amount: number
+          amount_cop: number
+          category: string
+          created_at: string
+          currency: string
+          description: string
+          exchange_rate: number
+          id: string
+          note: string | null
+          occurred_on: string
+          paid_by: string
+          transaction_id: string | null
+          trip_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          amount_cop?: number
+          category?: string
+          created_at?: string
+          currency?: string
+          description: string
+          exchange_rate?: number
+          id?: string
+          note?: string | null
+          occurred_on?: string
+          paid_by: string
+          transaction_id?: string | null
+          trip_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          amount_cop?: number
+          category?: string
+          created_at?: string
+          currency?: string
+          description?: string
+          exchange_rate?: number
+          id?: string
+          note?: string | null
+          occurred_on?: string
+          paid_by?: string
+          transaction_id?: string | null
+          trip_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trip_settlements: {
+        Row: {
+          amount: number
+          created_at: string
+          from_member: string
+          id: string
+          occurred_on: string
+          to_member: string
+          transaction_id: string | null
+          trip_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          from_member: string
+          id?: string
+          occurred_on?: string
+          to_member: string
+          transaction_id?: string | null
+          trip_id: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          from_member?: string
+          id?: string
+          occurred_on?: string
+          to_member?: string
+          transaction_id?: string | null
+          trip_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
+      trip_summaries: {
+        Row: {
+          budget: number | null
+          created_at: string | null
+          currency: string | null
+          destination: string | null
+          end_date: string | null
+          exchange_rate: number | null
+          expense_count: number | null
+          group_spent: number | null
+          id: string | null
+          is_archived: boolean | null
+          member_count: number | null
+          my_spent: number | null
+          name: string | null
+          note: string | null
+          start_date: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
       account_balances: {
         Row: {
           account_id: string | null
@@ -613,6 +831,42 @@ export type Database = {
       }
       import_transactions: {
         Args: { p_account_id: string; p_file_name: string; p_rows: Json }
+        Returns: string
+      }
+      delete_trip_expense: {
+        Args: { p_expense_id: string }
+        Returns: undefined
+      }
+      delete_trip_settlement: {
+        Args: { p_settlement_id: string }
+        Returns: undefined
+      }
+      save_trip_expense: {
+        Args: {
+          p_account_id: string | null
+          p_amount: number
+          p_category: string
+          p_currency: string
+          p_description: string
+          p_exchange_rate: number
+          p_expense_id: string | null
+          p_note: string | null
+          p_occurred_on: string
+          p_paid_by: string
+          p_shares: Json
+          p_trip_id: string
+        }
+        Returns: string
+      }
+      save_trip_settlement: {
+        Args: {
+          p_account_id: string | null
+          p_amount: number
+          p_from: string
+          p_occurred_on: string
+          p_to: string
+          p_trip_id: string
+        }
         Returns: string
       }
       monthly_summary: {

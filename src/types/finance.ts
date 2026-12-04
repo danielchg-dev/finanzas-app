@@ -90,3 +90,53 @@ export const CATEGORY_KIND_LABELS: Record<CategoryKind, string> = {
   expense: 'Gasto',
   income: 'Ingreso',
 };
+
+/** Viaje con lo gastado (vista trip_summaries). */
+export type Trip = {
+  id: string;
+  name: string;
+  destination: string | null;
+  start_date: string;
+  end_date: string;
+  /** Mi presupuesto, en pesos. */
+  budget: number | null;
+  currency: string;
+  /** Pesos por cada unidad de `currency`. */
+  exchange_rate: number;
+  is_archived: boolean;
+  note: string | null;
+  created_at: string;
+  /** Gasto de todo el grupo, en pesos. */
+  group_spent: number;
+  /** Lo que me toca a mí, en pesos. */
+  my_spent: number;
+  member_count: number;
+  expense_count: number;
+};
+
+export type TripMember = { id: string; name: string; is_me: boolean };
+
+export type TripExpense = {
+  id: string;
+  description: string;
+  category: string;
+  occurred_on: string;
+  amount: number;
+  currency: string;
+  exchange_rate: number;
+  amount_cop: number;
+  paid_by: string;
+  transaction_id: string | null;
+  note: string | null;
+};
+
+export type TripShare = { expense_id: string; member_id: string; amount: number };
+
+export type TripSettlement = {
+  id: string;
+  from_member: string;
+  to_member: string;
+  amount: number;
+  occurred_on: string;
+  transaction_id: string | null;
+};

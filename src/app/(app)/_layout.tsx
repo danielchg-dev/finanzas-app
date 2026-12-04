@@ -36,6 +36,11 @@ export default function AppLayout() {
         <Stack.Screen name="debts/new" options={{ headerShown: true, title: 'Nueva deuda' }} />
         <Stack.Screen name="debts/[id]" options={{ headerShown: true, title: 'Deuda' }} />
         <Stack.Screen name="debts/payment" options={{ headerShown: true, title: 'Abonar' }} />
+        <Stack.Screen name="trips/index" options={{ headerShown: true, title: 'Viajes' }} />
+        <Stack.Screen name="trips/new" options={{ headerShown: true, title: 'Nuevo viaje' }} />
+        <Stack.Screen name="trips/[id]" options={{ headerShown: true, title: 'Viaje' }} />
+        <Stack.Screen name="trips/expense" options={{ headerShown: true, title: 'Gasto del viaje' }} />
+        <Stack.Screen name="trips/settle" options={{ headerShown: true, title: 'Saldar cuentas' }} />
         <Stack.Screen name="import/index" options={{ headerShown: true, title: 'Importar movimientos' }} />
         <Stack.Screen name="update-password" />
       </Stack>

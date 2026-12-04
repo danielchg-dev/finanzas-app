@@ -10,6 +10,7 @@ import { RecurringRow } from '@/components/recurring-row';
 import { CategoryBreakdown } from '@/components/charts/category-breakdown';
 import { MonthlyTrend } from '@/components/charts/monthly-trend';
 import { TransactionRow } from '@/components/transaction-row';
+import { TripCard } from '@/components/trip-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -23,12 +24,14 @@ import { useDebts } from '@/hooks/use-debts';
 import { useGoals } from '@/hooks/use-goals';
 import { useHomeSummary } from '@/hooks/use-home-summary';
 import { useRecurring } from '@/hooks/use-recurring';
+import { useTrips } from '@/hooks/use-trips';
 import { getBudgetLevel } from '@/lib/budgets';
 import { addMonths, formatMonthLabel, formatMonthName, startOfMonth, todayISO } from '@/lib/dates';
 import { describeInstallment, getInstallmentStatus } from '@/lib/debts';
 import { formatMoney, formatPercent } from '@/lib/format';
 import { getDueStatus } from '@/lib/recurring';
 import { supabase } from '@/lib/supabase';
+import { getTripStatus } from '@/lib/trips';
 import { colors, fontSize, spacing } from '@/theme';
 
 export default function HomeScreen() {
@@ -40,6 +43,7 @@ export default function HomeScreen() {
   const { recurring, reload: reloadRecurring } = useRecurring();
   const { goals, reload: reloadGoals } = useGoals();
   const { debts, reload: reloadDebts } = useDebts();
+  const { trips, reload: reloadTrips } = useTrips();
   const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -78,10 +82,20 @@ export default function HomeScreen() {
     )
     .slice(0, 3);
 
+  // Viajes en curso o que empiezan en los próximos 7 días
+  const activeTrips = trips
+    .filter((t) => {
+      if (t.is_archived) return false;
+      const status = getTripStatus(t, today);
+      return status.kind === 'ongoing' || (status.kind === 'upcoming' && status.days <= 7);
+    })
+    .sort((a, b) => a.start_date.localeCompare(b.start_date))
+    .slice(0, 2);
+
   const hasAnyTransaction = summary.recent.length > 0;
   const hasTrend = summary.trend.some((m) => m.income > 0 || m.expense > 0);
 
-  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets(), reloadRecurring(), reloadGoals(), reloadDebts()]);
+  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets(), reloadRecurring(), reloadGoals(), reloadDebts(), reloadTrips()]);
 
   return (
     <Screen edges={TAB_EDGES} onRefresh={refresh}>
@@ -115,6 +129,28 @@ export default function HomeScreen() {
           />
         </View>
       </View>
+
+      {activeTrips.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader title={activeTrips.length > 1 ? 'Tus viajes' : 'Tu viaje'} onPress={() => router.push('/trips')} />
+          {activeTrips.map((trip) => (
+            <View key={trip.id} style={styles.trip}>
+              <TripCard
+                trip={trip}
+                today={today}
+                onPress={() => router.push({ pathname: '/trips/[id]', params: { id: trip.id } })}
+              />
+              {getTripStatus(trip, today).kind === 'ongoing' && (
+                <Button
+                  title="Agregar gasto del viaje"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/trips/expense', params: { tripId: trip.id } })}
+                />
+              )}
+            </View>
+          ))}
+        </View>
+      )}
 
       {upcoming.length > 0 && (
         <View style={styles.section}>
@@ -369,6 +405,9 @@ function SectionHeader({ title, onPress }: { title: string; onPress?: () => void
 }
 
 const styles = StyleSheet.create({
+  trip: {
+    gap: spacing.sm,
+  },
   section: {
     gap: spacing.sm,
   },

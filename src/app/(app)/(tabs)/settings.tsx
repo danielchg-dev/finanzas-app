@@ -65,6 +65,14 @@ export default function SettingsScreen() {
         />
         <SettingsLink
           divider
+          icon="airplane"
+          color="#0891B2"
+          title="Viajes"
+          text="Presupuesto del viaje, gastos en otra moneda y cuentas con amigos."
+          onPress={() => router.push('/trips')}
+        />
+        <SettingsLink
+          divider
           icon="repeat"
           color={colors.info}
           title="Pagos recurrentes"
