@@ -12,6 +12,7 @@ export type Budget = Tables<'budgets'>;
 export type Profile = Tables<'profiles'>;
 
 export type BudgetStatus = Database['public']['Functions']['budget_status']['Returns'][number];
+export type MonthlyTotals = Database['public']['Functions']['monthly_totals']['Returns'][number];
 export type MonthlySummaryRow = Omit<
   Database['public']['Functions']['monthly_summary']['Returns'][number],
   'kind'

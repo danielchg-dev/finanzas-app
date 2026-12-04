@@ -28,3 +28,21 @@ export function parseAmountInput(text: string): number | null {
   const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 12);
   return digits ? Number(digits) : null;
 }
+
+/** Monto corto para gráficas: $850 mil, $1,2 M. */
+export function formatCompactMoney(value: number) {
+  const sign = value < 0 ? '-' : '';
+  const abs = Math.abs(value);
+  const thousands = Math.round(abs / 1_000);
+  if (thousands >= 1_000) {
+    const millions = (abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1).replace('.', ',').replace(/,0$/, '');
+    return `${sign}$${millions} M`;
+  }
+  if (abs >= 1_000) return `${sign}$${thousands} mil`;
+  return formatMoney(value);
+}
+
+/** Porcentaje entero con espacio, como se escribe en español: "45 %". */
+export function formatPercent(value: number) {
+  return `${Math.round(value)} %`;
+}

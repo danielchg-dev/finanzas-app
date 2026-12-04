@@ -66,3 +66,13 @@ export function formatDayLabel(iso: string) {
   const year = date.getFullYear() !== new Date().getFullYear() ? ` de ${date.getFullYear()}` : '';
   return `${capitalize(WEEKDAYS[date.getDay()])} ${date.getDate()} de ${MONTHS[date.getMonth()]}${year}`;
 }
+
+/** "diciembre" */
+export function formatMonthName(month: Date) {
+  return MONTHS[month.getMonth()];
+}
+
+/** "dic" (para los ejes de las gráficas). */
+export function formatShortMonth(month: Date) {
+  return MONTHS[month.getMonth()].slice(0, 3);
+}

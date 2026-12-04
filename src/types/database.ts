@@ -266,6 +266,15 @@ export type Database = {
           spent: number
         }[]
       }
+      monthly_totals: {
+        Args: { p_months?: number; p_today?: string }
+        Returns: {
+          expense: number
+          expense_to_day: number
+          income: number
+          month: string
+        }[]
+      }
       monthly_summary: {
         Args: { p_month?: string }
         Returns: {

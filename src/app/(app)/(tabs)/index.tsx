@@ -4,25 +4,32 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BudgetRow } from '@/components/budget-row';
+import { CategoryBreakdown } from '@/components/charts/category-breakdown';
+import { MonthlyTrend } from '@/components/charts/monthly-trend';
+import { TransactionRow } from '@/components/transaction-row';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { Screen, TAB_EDGES } from '@/components/ui/screen';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useBudgets } from '@/hooks/use-budgets';
+import { useCategories } from '@/hooks/use-categories';
+import { useHomeSummary } from '@/hooks/use-home-summary';
 import { getBudgetLevel } from '@/lib/budgets';
-import { startOfMonth } from '@/lib/dates';
-import { formatMoney } from '@/lib/format';
+import { addMonths, formatMonthLabel, formatMonthName, startOfMonth } from '@/lib/dates';
+import { formatMoney, formatPercent } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { colors, fontSize, spacing } from '@/theme';
 
-// Inicio provisional: el resumen del mes con gráficas llega en el paso 9.
 export default function HomeScreen() {
-  const { active, totalBalance, isLoading, error, reload } = useAccounts();
-  const [name, setName] = useState<string | null>(null);
+  const { accounts, active, totalBalance, isLoading: loadingAccounts, error, reload } = useAccounts();
+  const { categories, reload: reloadCategories } = useCategories();
+  const summary = useHomeSummary();
   const [month] = useState(() => startOfMonth(new Date()));
   const { budgets, reload: reloadBudgets } = useBudgets(month);
+  const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
     supabase
@@ -33,21 +40,29 @@ export default function HomeScreen() {
   }, []);
 
   const firstName = name?.split(' ')[0];
+  const accountsById = new Map(accounts.map((account) => [account.id, account]));
+  const categoriesById = new Map(categories.map((category) => [category.id, category]));
+
   // Presupuestos que ya llegaron al % de aviso o se pasaron, del más gastado al menos
   const budgetAlerts = budgets
     .filter((b) => getBudgetLevel(b.spent, b.budget_amount, b.alert_threshold) !== 'ok')
     .sort((a, b) => b.spent / b.budget_amount - a.spent / a.budget_amount);
 
+  const hasAnyTransaction = summary.recent.length > 0;
+  const hasTrend = summary.trend.some((m) => m.income > 0 || m.expense > 0);
+
+  const refresh = () => Promise.all([reload(), reloadCategories(), summary.reload(), reloadBudgets()]);
+
   return (
-    <Screen edges={TAB_EDGES} onRefresh={() => Promise.all([reload(), reloadBudgets()])}>
+    <Screen edges={TAB_EDGES} onRefresh={refresh}>
       <PageHeader title={`Hola${firstName ? `, ${firstName}` : ''} 👋`} subtitle="Así van tus finanzas" />
 
-      {!!error && <Notice message={error} />}
+      {!!(error || summary.error) && <Notice message={error ?? summary.error ?? ''} />}
 
       <Card>
         <Text style={styles.label}>Saldo total</Text>
         <Text style={[styles.total, totalBalance < 0 && styles.negative]}>
-          {isLoading ? '—' : formatMoney(totalBalance)}
+          {loadingAccounts ? '—' : formatMoney(totalBalance)}
         </Text>
         <Text style={styles.caption}>
           {active.length === 1 ? 'En 1 cuenta' : `En ${active.length} cuentas`}
@@ -71,28 +86,172 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {budgetAlerts.length > 0 && (
-        <View style={styles.section}>
-          <SectionHeader title="Presupuestos en alerta" onPress={() => router.push('/budgets')} />
-          <Card flush>
-            {budgetAlerts.map((budget, index) => (
-              <BudgetRow
-                key={budget.budget_id}
-                budget={budget}
-                divider={index > 0}
-                onPress={() => router.push({ pathname: '/budgets/[id]', params: { id: budget.budget_id } })}
-              />
-            ))}
-          </Card>
-        </View>
-      )}
+      {!summary.isLoading && !hasAnyTransaction ? (
+        <Card>
+          <EmptyState
+            icon="bar-chart-outline"
+            title="Aquí verás tu resumen"
+            message="Registra tus gastos e ingresos y te mostraremos en qué se va tu plata y cómo cambia mes a mes."
+          />
+        </Card>
+      ) : (
+        <>
+          <MonthCard
+            month={month}
+            income={summary.income}
+            expense={summary.expense}
+            previousExpenseToDay={summary.previousExpenseToDay}
+          />
 
-      <Notice tone="info" message="Pronto verás aquí el resumen del mes con gráficas." />
+          {budgetAlerts.length > 0 && (
+            <View style={styles.section}>
+              <SectionHeader title="Presupuestos en alerta" onPress={() => router.push('/budgets')} />
+              <Card flush>
+                {budgetAlerts.map((budget, index) => (
+                  <BudgetRow
+                    key={budget.budget_id}
+                    budget={budget}
+                    divider={index > 0}
+                    onPress={() => router.push({ pathname: '/budgets/[id]', params: { id: budget.budget_id } })}
+                  />
+                ))}
+              </Card>
+            </View>
+          )}
+
+          <View style={styles.section}>
+            <SectionHeader title="¿En qué se va tu plata?" />
+            <Card>
+              {summary.expense > 0 ? (
+                <CategoryBreakdown rows={summary.expenses} />
+              ) : (
+                <Text style={styles.empty}>Aún no tienes gastos en {formatMonthName(month)}.</Text>
+              )}
+            </Card>
+          </View>
+
+          {hasTrend && (
+            <View style={styles.section}>
+              <SectionHeader title="Últimos 6 meses" />
+              <Card>
+                <MonthlyTrend months={summary.trend} />
+              </Card>
+            </View>
+          )}
+
+          <View style={styles.section}>
+            <SectionHeader title="Últimos movimientos" onPress={() => router.push('/transactions')} />
+            <Card flush>
+              {summary.recent.map((t, index) => (
+                <TransactionRow
+                  key={t.id}
+                  transaction={t}
+                  category={t.category_id ? categoriesById.get(t.category_id) : undefined}
+                  account={accountsById.get(t.account_id)}
+                  toAccount={t.to_account_id ? accountsById.get(t.to_account_id) : undefined}
+                  divider={index > 0}
+                  onPress={() => router.push({ pathname: '/transactions/[id]', params: { id: t.id } })}
+                />
+              ))}
+            </Card>
+          </View>
+        </>
+      )}
     </Screen>
   );
 }
 
-function SectionHeader({ title, onPress }: { title: string; onPress: () => void }) {
+/** Ingresos, gastos y dos frases que resumen el mes. */
+function MonthCard({
+  month,
+  income,
+  expense,
+  previousExpenseToDay,
+}: {
+  month: Date;
+  income: number;
+  expense: number;
+  previousExpenseToDay: number;
+}) {
+  const balance = income - expense;
+  const insights: { icon: 'trending-up' | 'trending-down' | 'wallet-outline'; text: string; color: string }[] = [];
+
+  if (income > 0 && balance >= 0) {
+    insights.push({
+      icon: 'wallet-outline',
+      text: `Te queda el ${formatPercent((balance / income) * 100)} de lo que ganaste.`,
+      color: colors.success,
+    });
+  } else if (income === 0) {
+    insights.push({
+      icon: 'wallet-outline',
+      text: `Aún no registras ingresos en ${formatMonthName(month)}.`,
+      color: colors.textMuted,
+    });
+  } else if (balance < 0) {
+    insights.push({
+      icon: 'wallet-outline',
+      text: `Gastaste ${formatMoney(-balance)} más de lo que ganaste.`,
+      color: colors.danger,
+    });
+  }
+
+  if (previousExpenseToDay > 0 && expense > 0) {
+    const change = (expense / previousExpenseToDay - 1) * 100;
+    const lastMonth = formatMonthName(addMonths(month, -1));
+    if (Math.abs(change) < 1) {
+      insights.push({
+        icon: 'trending-up',
+        text: `Llevas casi lo mismo que a esta altura de ${lastMonth}.`,
+        color: colors.textMuted,
+      });
+    } else {
+      const less = change < 0;
+      insights.push({
+        icon: less ? 'trending-down' : 'trending-up',
+        text: `Llevas ${formatPercent(Math.abs(change))} ${less ? 'menos' : 'más'} gasto que a esta altura de ${lastMonth}.`,
+        color: less ? colors.success : colors.warning,
+      });
+    }
+  }
+
+  return (
+    <Card style={styles.monthCard}>
+      <Text style={styles.label}>{formatMonthLabel(month)}</Text>
+      <View style={styles.figures}>
+        <View style={styles.figure}>
+          <Text style={styles.figureLabel}>Ingresos</Text>
+          <Text style={[styles.figureValue, { color: colors.success }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatMoney(income)}
+          </Text>
+        </View>
+        <View style={styles.figure}>
+          <Text style={styles.figureLabel}>Gastos</Text>
+          <Text style={[styles.figureValue, { color: colors.danger }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatMoney(expense)}
+          </Text>
+        </View>
+      </View>
+      {insights.map((insight) => (
+        <View key={insight.text} style={styles.insight}>
+          <Ionicons name={insight.icon} size={18} color={insight.color} />
+          <Text style={styles.insightText}>{insight.text}</Text>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+function SectionHeader({ title, onPress }: { title: string; onPress?: () => void }) {
+  if (!onPress) {
+    return (
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {title}
+        </Text>
+      </View>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}
@@ -116,6 +275,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     paddingHorizontal: spacing.xs,
+    marginTop: spacing.xs,
   },
   sectionTitle: {
     flex: 1,
@@ -152,5 +312,42 @@ const styles = StyleSheet.create({
   caption: {
     color: colors.textSubtle,
     fontSize: fontSize.caption,
+  },
+  monthCard: {
+    gap: spacing.sm,
+  },
+  figures: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  figure: {
+    flex: 1,
+    gap: 2,
+  },
+  figureLabel: {
+    color: colors.textSubtle,
+    fontSize: fontSize.caption,
+  },
+  figureValue: {
+    fontSize: 22,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  insight: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  insightText: {
+    flex: 1,
+    color: colors.textMuted,
+    fontSize: fontSize.caption + 1,
+    lineHeight: 20,
+  },
+  empty: {
+    color: colors.textMuted,
+    fontSize: fontSize.caption + 1,
+    textAlign: 'center',
+    paddingVertical: spacing.md,
   },
 });
